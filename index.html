@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ef">
+    <meta name="description" content="Hayden Azan — product management, software projects, and data analysis. Management Engineering at the University of Waterloo.">
+    <title>Hayden Azan — Product & engineering</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="prototypes/editorial.css">
+    <link rel="stylesheet" href="prototypes/journal.css">
+    <link rel="stylesheet" href="prototypes/studio.css">
+    <link rel="stylesheet" href="prototypes/sidebar.css">
+    <link rel="stylesheet" href="prototypes/compact.css">
+    <link rel="stylesheet" href="prototypes/projects.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-design="sidebar">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="preview-bar" aria-label="Prototype controls">
+      <a class="preview-brand" href="?design=sidebar" aria-label="Hayden Azan design previews"><span class="preview-monogram">h/a</span><span>Design previews</span></a>
+      <nav class="design-options" aria-label="Choose a design">
+        <button type="button" data-design-choice="sidebar" aria-pressed="true"><span>01</span> Sidebar</button>
+        <button type="button" data-design-choice="compact" aria-pressed="false"><span>02</span> Compact</button>
+        <button type="button" data-design-choice="projects" aria-pressed="false"><span>03</span> Wide</button>
+      </nav>
+      <button class="compare-trigger" type="button" data-compare>Compare <span aria-hidden="true">↗</span></button>
+    </div>
+    <div id="site"></div>
+    <noscript><div class="no-script"><h1>Hayden Azan</h1><p>Product, people, and a little curiosity. Enable JavaScript to explore these three website prototypes.</p><a href="assets/hayden-azan-resume.pdf">Read my résumé</a> · <a href="https://www.linkedin.com/in/haydenaa/">LinkedIn</a></div></noscript>
+    <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="dialog-title">
+      <button type="button" class="dialog-close" aria-label="Close dialog" autofocus>✕</button>
+      <div id="dialog-content"></div>
+    </dialog>
+    <div class="sr-only" id="design-announcement" role="status" aria-live="polite"></div>
+  </body>
+</html>

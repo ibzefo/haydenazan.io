@@ -1,0 +1,11 @@
+{
+  "name": "hayden-azan-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "check": "node --check app.js && node --check data.js && node --check server.js && node --check prototypes/editorial.js && node --check prototypes/journal.js && node --check prototypes/studio.js && node --check prototypes/sidebar.js && node --check prototypes/compact.js && node --check prototypes/projects.js"
+  }
+}

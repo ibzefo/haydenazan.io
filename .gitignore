@@ -1,0 +1,5 @@
+.preview-tools/
+node_modules/
+artifacts/
+*.log
+
