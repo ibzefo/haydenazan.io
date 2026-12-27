@@ -3,36 +3,107 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f5ef">
+    <meta name="theme-color" content="#e6e2d8">
     <meta name="description" content="Hayden Azan — product management, software projects, and data analysis. Management Engineering at the University of Waterloo.">
-    <title>Hayden Azan — Product & engineering</title>
+    <title>Hayden Azan — Product &amp; Engineering</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <script>
+      try {
+        var t = localStorage.getItem('twemco-theme');
+        if (t === 'putty' || t === 'black' || t === 'blue') {
+          document.documentElement.dataset.theme = t;
+          var mc = { putty: '#e6e2d8', black: '#0f0f11', blue: '#d6e2ec' };
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', mc[t]);
+        }
+      } catch (e) {}
+    </script>
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="prototypes/editorial.css">
-    <link rel="stylesheet" href="prototypes/journal.css">
-    <link rel="stylesheet" href="prototypes/studio.css">
-    <link rel="stylesheet" href="prototypes/sidebar.css">
-    <link rel="stylesheet" href="prototypes/compact.css">
-    <link rel="stylesheet" href="prototypes/projects.css">
     <script type="module" src="app.js"></script>
   </head>
-  <body data-design="sidebar">
-    <a class="skip-link" href="#main-content">Skip to content</a>
-    <div class="preview-bar" aria-label="Prototype controls">
-      <a class="preview-brand" href="?design=sidebar" aria-label="Hayden Azan design previews"><span class="preview-monogram">h/a</span><span>Design previews</span></a>
-      <nav class="design-options" aria-label="Choose a design">
-        <button type="button" data-design-choice="sidebar" aria-pressed="true"><span>01</span> Sidebar</button>
-        <button type="button" data-design-choice="compact" aria-pressed="false"><span>02</span> Compact</button>
-        <button type="button" data-design-choice="projects" aria-pressed="false"><span>03</span> Wide</button>
-      </nav>
-      <button class="compare-trigger" type="button" data-compare>Compare <span aria-hidden="true">↗</span></button>
+  <body>
+    <a class="skip-link" href="#panel-content">Skip to content</a>
+    <div class="canvas">
+      <main class="instrument-panel" id="site" aria-label="Hayden Azan personal website"></main>
     </div>
-    <div id="site"></div>
-    <noscript><div class="no-script"><h1>Hayden Azan</h1><p>Product, people, and a little curiosity. Enable JavaScript to explore these three website prototypes.</p><a href="assets/hayden-azan-resume.pdf">Read my résumé</a> · <a href="https://www.linkedin.com/in/haydenaa/">LinkedIn</a></div></noscript>
+    <div class="dino-track" aria-hidden="true">
+      <div class="dino-walker">
+        <div class="dino-sprite">
+          <svg class="dino-svg" viewBox="0 0 24 13" width="38" height="21" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+            <!-- Frill & horns -->
+            <rect x="15" y="1" width="1" height="1"/>
+            <rect x="14" y="2" width="3" height="1"/>
+            <rect x="19" y="2" width="1" height="1"/>
+            <rect x="14" y="3" width="5" height="1"/>
+            <rect x="21" y="4" width="1" height="1"/>
+            <!-- Back, head, eye cutout (x=18,y=5), snout & tail -->
+            <rect x="8" y="4" width="6" height="1"/>
+            <rect x="15" y="4" width="5" height="1"/>
+            <rect x="6" y="5" width="12" height="1"/>
+            <rect x="19" y="5" width="3" height="1"/>
+            <rect x="4" y="6" width="20" height="1"/>
+            <rect x="2" y="7" width="21" height="1"/>
+            <rect x="0" y="8" width="2" height="1"/>
+            <rect x="5" y="8" width="11" height="1"/>
+            <rect x="6" y="9" width="10" height="1"/>
+            <!-- Standing legs: all 4 feet planted -->
+            <g class="dino-legs-idle">
+              <rect x="6" y="10" width="2" height="3"/>
+              <rect x="9" y="10" width="2" height="3"/>
+              <rect x="12" y="10" width="2" height="3"/>
+              <rect x="14" y="10" width="2" height="3"/>
+            </g>
+            <!-- Walking legs: frame A -->
+            <g class="dino-legs-a">
+              <rect x="6" y="10" width="2" height="3"/>
+              <rect x="9" y="10" width="2" height="2"/>
+              <rect x="12" y="10" width="2" height="2"/>
+              <rect x="14" y="10" width="2" height="3"/>
+            </g>
+            <!-- Walking legs: frame B -->
+            <g class="dino-legs-b">
+              <rect x="6" y="10" width="2" height="2"/>
+              <rect x="8" y="10" width="2" height="3"/>
+              <rect x="12" y="10" width="2" height="3"/>
+              <rect x="15" y="10" width="2" height="2"/>
+            </g>
+            <!-- Airborne jump legs: tucked -->
+            <g class="dino-legs-jump">
+              <rect x="5" y="10" width="2" height="2"/>
+              <rect x="8" y="10" width="2" height="2"/>
+              <rect x="13" y="10" width="2" height="2"/>
+              <rect x="16" y="10" width="2" height="2"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
     <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="dialog-title">
-      <button type="button" class="dialog-close" aria-label="Close dialog" autofocus>✕</button>
-      <div id="dialog-content"></div>
+      <div class="dialog-head">
+        <span class="dialog-kicker" id="dialog-kicker"></span>
+        <button type="button" class="key-btn dialog-close" aria-label="Close detail dialog">ESC ✕</button>
+      </div>
+      <div id="dialog-content" class="dialog-body"></div>
     </dialog>
-    <div class="sr-only" id="design-announcement" role="status" aria-live="polite"></div>
+    <noscript>
+      <div class="canvas">
+        <main class="instrument-panel">
+          <div class="noscript-panel">
+            <h1 class="site-name">Hayden Azan</h1>
+            <p class="bio-text">Management Engineering student at the University of Waterloo, with product experience at Microsoft and BitGo. Enable JavaScript to use the interactive panel, or open my links directly:</p>
+            <p class="key-links">
+              <a class="key-btn" href="https://www.linkedin.com/in/haydenaa/" target="_blank" rel="noreferrer">LINKEDIN ↗</a>
+              <a class="key-btn" href="https://github.com/ibzefo" target="_blank" rel="noreferrer">GITHUB ↗</a>
+              <a class="key-btn" href="assets/hayden-azan-resume.pdf" target="_blank" rel="noreferrer">RESUME ↗</a>
+            </p>
+            <p class="home-email">hayden [dot] azan [at] uwaterloo [dot] ca</p>
+          </div>
+        </main>
+      </div>
+    </noscript>
+    <div class="sr-only" id="live-status" role="status" aria-live="polite"></div>
   </body>
 </html>

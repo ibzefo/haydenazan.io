@@ -1,34 +1,37 @@
-# Hayden Azan — personal website prototypes
+# Hayden Azan — Personal Site (`ibzefo.github.io`)
 
-Three original, responsive directions for a personal product portfolio:
+A static, dependency-free personal portfolio inspired by the **Twemco QT-30 Putty** tabletop flip-clock. Built with plain HTML, CSS, and vanilla ES modules—no build step or runtime dependencies required.
 
-- **Editorial**: warm ivory and sage, large serif typography, and a balanced introduction to work and personality.
-- **Field notes**: blush and sand, a journal masthead, photography, and a personal editorial rhythm.
-- **Studio**: powder blue and ink, oversized sans serif typography, side navigation, and a direct focus on projects.
+## Structure
 
-## Preview
+- `index.html` — Page shell, `#site` mount point, accessible `#detail-dialog`, and `#live-status` region.
+- `styles.css` — Twemco QT-30 CSS custom property themes (`putty`, `black`, `blue`), centered fullscreen hardware surface, top-bar navigation, flip-tile typography, tactile key buttons, and responsive inner-page grids.
+- `data.js` — All portfolio content (home metadata, footer city, bio, experience, projects, skills, communities, certifications, Substack link, and writing entries).
+- `app.js` — Vanilla ES module rendering the header plate (`HOME`, `WORK`, `PROJECTS`, `ABOUT`, `BLOG` tabs + live local clock with hover/click Twemco theme switcher), centered Home view, inner pages synced with URL search params, and role/project detail modals.
+- `server.js` — Minimal Node.js static file server for local development.
+- `assets/hayden-azan-resume.pdf` — Local copy of Hayden’s résumé.
 
-Requires Node.js 18 or newer. No application dependencies or build step.
+## Local Development
+
+Requires Node.js 18+.
 
 ```sh
 npm run dev
 ```
 
-Open **http://localhost:4173**. Use the top toolbar to switch designs, or open a direction directly:
+Open **http://localhost:4173**. Direct page links are supported via `?tab=home`, `?tab=work`, `?tab=projects`, `?tab=about`, and `?tab=blog` (and `?tab=blog&post=<slug>` for inline posts).
 
-- http://localhost:4173/?design=editorial
-- http://localhost:4173/?design=journal
-- http://localhost:4173/?design=studio
+## Pages
 
-Compare describes the three directions. Projects open keyboard-accessible dialogs. The résumé, LinkedIn, and email links work. The writing section is reserved for future posts.
+- **HOME** — Centered focal plate with Hayden Azan’s credentials, availability indicator, and tactile buttons for `LinkedIn`, `GitHub`, `Résumé`, and `Email`.
+- **WORK** — Clean list of experience entries (`BitGo`, `Microsoft`, `Jobby Inc.`) with location metadata; clicking any row opens a concise detail dialog with summary copy and tools.
+- **PROJECTS** — Single-click project rows (`muser`, `TradeProof`, `traint`, `BloomBuddy`) opening detail dialogs with project-specific links (`LIVE ↗`, `GITHUB ↗`, `DEVPOST ↗`), paired with a 3-column skills grid.
+- **ABOUT** — Responsive split layout featuring profile & Waterloo education, communities, certifications, and an optional `MORE` section (hidden automatically when empty).
+- **BLOG** — Live Substack writing list linking directly to Hayden’s published essays with a canonical `SUBSTACK ↗` header link (`https://substack.com/@haydenazan`). Also supports optional inline posts via `body` in `data.js`.
 
-## Content and structure
+## Twemco Clock Themes
 
-`data.js` contains the shared biography, experience, projects, skills, and communities. Facts come from the résumé supplied by Hayden. The LinkedIn URL is linked directly; its profile contents were not imported. `assets/hayden-azan-resume.pdf` is a local copy of the supplied résumé.
-
-Each design has a module and stylesheet under `prototypes/`. `app.js` handles switching, deep links, history, project dialogs, and section reveals. `styles.css` contains preview controls and common accessibility styles.
-
-Product visuals are labeled concept illustrations, not screenshots of the actual products. Landscape images are mood photography, not photographs of Hayden’s travels. Personal interests, authentic photographs, additional social profiles, project repositories, and future writing can be added when available.
+Hover over or click the live flip clock in the top-right corner to switch between 3 Twemco QT-30 colorways (`QT-30 PUTTY`, `QT-30 BLACK`, and `QT-30 BLUE`). The selected theme is saved in `localStorage` (`twemco-theme`) and applied before first paint.
 
 ## Validation
 
@@ -36,17 +39,16 @@ Product visuals are labeled concept illustrations, not screenshots of the actual
 npm run check
 ```
 
-This checks JavaScript syntax. Browser checks cover desktop and mobile layouts, project dialogs, keyboard navigation, résumé links, and the comparison switcher. Motion respects the operating system’s reduced-motion preference.
+Runs `node --check` on `app.js`, `data.js`, and `server.js`.
+
+## Updating Content in `data.js`
+
+- **Availability**: Edit `data.person.availability` (`active`, `badge`, `role`, `terms`, `duration`), or set `active: false` to hide it.
+- **Footer city**: Edit `data.person.footerCity` (the current year is appended automatically).
+- **Writing**: Add entries to `data.writing` (newest first) with a `url` field for external Substack essays, or a `body` array of paragraphs for an inline post reader.
+- **Communities & certifications**: Fill in optional `date` strings (e.g. `'2024 – PRESENT'`) to display dates on the right side of rows.
+- **Personal notes & extra socials**: Populate `data.person.personalNote` or add an `href` inside `data.person.additionalSocials` to reveal the `MORE` section in `ABOUT`.
 
 ## Hosting
 
-These static files can be hosted on GitHub Pages without a build step. `server.js` is only for development. Nothing has been published. The toolbar is intentional during design review; remove it and select the chosen design in `app.js` when preparing a final site.
-
-## Photography
-
-Local mood photography downloaded from Unsplash:
-
-- Alpine lake: https://images.unsplash.com/photo-1470770841072-f978cf4d019e
-- Forest: https://images.unsplash.com/photo-1441974231531-c6227db76b6e
-
-Fonts use system Arial/Helvetica and Georgia. No remote fonts or analytics.
+Static files can be deployed directly to GitHub Pages without a build step (`server.js` is only for local preview).
