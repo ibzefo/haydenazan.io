@@ -4,16 +4,19 @@ A static, dependency-free personal portfolio inspired by the **Twemco QT-30 Putt
 
 ## Structure
 
-- `index.html` — Page shell, `#site` mount point, accessible `#detail-dialog`, and `#live-status` region.
-- `styles.css` — Twemco QT-30 CSS custom property themes (`putty`, `black`, `blue`), centered fullscreen hardware surface, top-bar navigation, flip-tile typography, tactile key buttons, and responsive inner-page grids.
-- `data.js` — All portfolio content (home metadata, footer city, bio, experience, projects, skills, communities, certifications, Substack link, and writing entries).
-- `app.js` — Vanilla ES module rendering the header plate (`HOME`, `WORK`, `PROJECTS`, `ABOUT`, `BLOG` tabs + live local clock with hover/click Twemco theme switcher), centered Home view, inner pages synced with URL search params, and role/project detail modals.
+- `index.html` — Page shell, Open Graph / Twitter Card metadata, `modulepreload` hints, `#site` mount point, Triceratops track & speech bubble, `#toast-pill`, accessible `#detail-dialog`, and `#live-status` region.
+- `styles.css` — Twemco QT-30 CSS custom property themes (`putty`, `black`, `blue`), centered fullscreen hardware surface, top-bar navigation, 3D split-flap tile typography, tactile key buttons, and responsive inner-page grids.
+- `data.js` — Portfolio content (home metadata, `footerLocation`, availability, bio, experience, projects, skills, communities, certifications, `/Now` spec-sheet data, and optional inline writing entries).
+- `posts.js` — Auto-synced Substack essays module (`substackPosts`) maintained by `scripts/sync-substack.mjs`.
+- `app.js` — Vanilla ES module rendering the header plate (`HOME`, `WORK`, `PROJECTS`, `ABOUT`, `BLOG` tabs + live 3D split-flap clock with timezone toggle and Twemco theme switcher), centered Home view, inner pages synced with URL search params, role/project detail modals, click-to-copy email toast, and boopable Triceratops Easter egg.
+- `scripts/sync-substack.mjs` — Zero-dependency Node 20+ RSS sync script that pulls `https://haydenazan.substack.com/feed` into `posts.js` (fail-soft on fetch/parse issues unless `--strict` is passed).
+- `.github/workflows/sync-substack.yml` — Scheduled daily GitHub Action (plus manual `workflow_dispatch`) that commits updated `posts.js` when new essays appear.
 - `server.js` — Minimal Node.js static file server for local development.
-- `assets/hayden-azan-resume.pdf` — Local copy of Hayden’s résumé.
+- `assets/` — Resume (`hayden-azan-resume.pdf`), `favicon.svg`, `apple-touch-icon.png`, `og-card.png`, `twemco-qt30.jpg` (4:3, 640×480), and organization logos under `assets/logos/`.
 
 ## Local Development
 
-Requires Node.js 18+.
+Requires Node.js 20+.
 
 ```sh
 npm run dev
@@ -23,15 +26,29 @@ Open **http://localhost:4173**. Direct page links are supported via `?tab=home`,
 
 ## Pages
 
-- **HOME** — Centered focal plate with Hayden Azan’s credentials, availability indicator, and tactile buttons for `LinkedIn`, `GitHub`, `Résumé`, and `Email`.
-- **WORK** — Clean list of experience entries (`BitGo`, `Microsoft`, `Jobby Inc.`) with location metadata; clicking any row opens a concise detail dialog with summary copy and tools.
+- **HOME** — Centered focal plate with Hayden Azan’s credentials (`Current PM @ Datadog · Ex-PM at BitGo & Microsoft`), availability indicator, tactile buttons for `LinkedIn`, `GitHub`, and `Résumé`, and click-to-copy email address with a toast pill.
+- **WORK** — Clean list of experience entries (`Datadog`, `BitGo`, `Microsoft`, `Jobby Inc.`) with date metadata; clicking any row opens a concise detail dialog with summary copy and tools.
 - **PROJECTS** — Single-click project rows (`muser`, `TradeProof`, `traint`, `BloomBuddy`) opening detail dialogs with project-specific links (`LIVE ↗`, `GITHUB ↗`, `DEVPOST ↗`), paired with a 3-column skills grid.
-- **ABOUT** — Responsive split layout featuring profile & Waterloo education, communities, certifications, and an optional `MORE` section (hidden automatically when empty).
-- **BLOG** — Live Substack writing list linking directly to Hayden’s published essays with a canonical `SUBSTACK ↗` header link (`https://substack.com/@haydenazan`). Also supports optional inline posts via `body` in `data.js`.
+- **ABOUT** — Responsive split layout featuring profile & Waterloo education, a `/Now` spec-sheet, communities, certifications, and an optional `MORE` section (hidden automatically when empty).
+- **BLOG** — Substack writing list hydrated from `posts.js` (merged/fallback with any manual `data.writing` entries) with a canonical `SUBSTACK ↗` header link (`https://substack.com/@haydenazan`). Also supports optional inline posts via `body` in `data.js`.
 
-## Twemco Clock Themes
+## Twemco Flip Clock & Themes
 
-Hover over or click the live flip clock in the top-right corner to switch between 3 Twemco QT-30 colorways (`QT-30 PUTTY`, `QT-30 BLACK`, and `QT-30 BLUE`). The selected theme is saved in `localStorage` (`twemco-theme`) and applied before first paint.
+The top-right recessed bezel renders a live **3D split-flap clock** with a **timezone toggle** so visitors can switch between Local Time, Hong Kong (`HKG`), and San Fran (`PT`). Hover over or click the clock to switch between 3 Twemco QT-30 colorways (`QT-30 PUTTY`, `QT-30 BLACK`, and `QT-30 BLUE`); the selected theme is saved in `localStorage` (`twemco-theme`) and applied before first paint.
+
+## Easter Egg
+
+A tiny pixel **Triceratops** patrols the bottom rail. Click or tap to **boop** it for a hop and a quip displayed in its un-mirrored speech bubble.
+
+## Syncing Substack Posts
+
+```sh
+npm run sync:blog
+```
+
+Fetches `https://haydenazan.substack.com/feed` and updates `posts.js` only if new or modified entries are found. If the feed is unreachable or blocked, the script logs a warning and leaves `posts.js` untouched (pass `--strict` to exit non-zero on failure).
+
+`.github/workflows/sync-substack.yml` runs this daily at `09:17 UTC` (note: GitHub pauses scheduled crons after 60 days of repository inactivity; re-enable in the Actions tab or trigger manually via `workflow_dispatch`).
 
 ## Validation
 
@@ -39,13 +56,13 @@ Hover over or click the live flip clock in the top-right corner to switch betwee
 npm run check
 ```
 
-Runs `node --check` on `app.js`, `data.js`, and `server.js`.
+Runs `node --check` on `app.js`, `data.js`, `posts.js`, `server.js`, and `scripts/sync-substack.mjs`.
 
 ## Updating Content in `data.js`
 
-- **Availability**: Edit `data.person.availability` (`active`, `badge`, `role`, `terms`, `duration`), or set `active: false` to hide it.
-- **Footer city**: Edit `data.person.footerCity` (the current year is appended automatically).
-- **Writing**: Add entries to `data.writing` (newest first) with a `url` field for external Substack essays, or a `body` array of paragraphs for an inline post reader.
+- **Availability**: Edit `data.person.availability` (`active`, `role`, `terms`, `duration`), or set `active: false` to hide it.
+- **Footer location**: Edit `data.person.footerLocation`.
+- **Manual / inline writing**: Add entries to `data.writing` (newest first) with a `url` field for external essays, or a `body` array of paragraphs for an inline post reader. Synced Substack posts live in `posts.js`.
 - **Communities & certifications**: Fill in optional `date` strings (e.g. `'2024 – PRESENT'`) to display dates on the right side of rows.
 - **Personal notes & extra socials**: Populate `data.person.personalNote` or add an `href` inside `data.person.additionalSocials` to reveal the `MORE` section in `ABOUT`.
 

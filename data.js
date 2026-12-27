@@ -1,5 +1,7 @@
 // Factual portfolio content sourced from Hayden Azan's résumé (assets/hayden-azan-resume.pdf).
 // Add personal notes, extra social links, or writing entries below without changing app.js.
+import { substackPosts } from './posts.js';
+
 export const data = {
   person: {
     name: 'Hayden Azan',
@@ -15,7 +17,7 @@ export const data = {
       active: true,
       role: 'PM opportunities',
       terms: 'Summer & Fall 2027',
-      duration: '4–8 months',
+      duration: '4 months',
     },
     email: 'hayden.azan@uwaterloo.ca',
     emailDisplay: 'hayden [dot] azan [at] uwaterloo [dot] ca',
@@ -23,9 +25,17 @@ export const data = {
     github: 'https://github.com/ibzefo',
     substack: 'https://substack.com/@haydenazan',
     resume: 'assets/hayden-azan-resume.pdf',
-    intro: 'I’m Hayden, a Management Engineering student at Waterloo. I turn customer conversations into thoughtful products, with experience at Microsoft and BitGo.',
-    plainIntro: 'Management Engineering student at Waterloo, with product experience at Microsoft and BitGo. I work on customer research, data analysis, and software prototypes.',
+    intro: 'I’m Hayden, a Management Engineering student at Waterloo. Current PM at Datadog, previously PM at BitGo and Microsoft.',
+    plainIntro: 'Management Engineering student at Waterloo. Current PM at Datadog, previously PM at BitGo and Microsoft.',
     aboutLead: 'I’m studying Management Engineering at the University of Waterloo, connecting how systems work with what people need. My experience spans product management, product marketing, and strategy.',
+    // Update these rows anytime — shown in the About tab's NOW section.
+    // Optional keys you can add: READING, LISTENING, BUILDING.
+    now: [
+      { key: 'ROLE', value: 'Product Manager Intern @ Datadog' },
+      { key: 'OBJECT', value: 'Twemco QT-30 flip clock (Hong Kong)' },
+      { key: 'WRITING', value: 'Occasional essays on Substack' },
+      { key: 'CITIES', value: 'Toronto · Waterloo · NYC' },
+    ],
     education: {
       school: 'University of Waterloo',
       degree: 'BASc, Management Engineering',
@@ -55,11 +65,12 @@ export const data = {
       period: 'Current',
       location: '',
       meta: 'CURRENT',
-      concise: 'Current Product Manager intern at Datadog.',
-      shortDescription: 'Current Product Manager intern at Datadog.',
+      concise: 'Product management internship.',
+      shortDescription: 'Product Manager intern at Datadog.',
       additionalHighlights: [],
       tools: [],
-      description: 'Current Product Manager intern at Datadog.',
+      metrics: [['CURRENT', 'Product Management']],
+      description: 'Currently interning as a Product Manager at Datadog. More details and shipped highlights coming soon.',
     },
     {
       id: 'bitgo',
@@ -70,12 +81,13 @@ export const data = {
       period: 'May – Aug 2026',
       location: 'Toronto, ON',
       meta: 'MAY – AUG 2026',
-      concise: 'Led a referral feature into development, securing $100K+ in funding, and analyzed 100+ customer conversations for estate planning.',
+      concise: 'Referral flows & estate planning.',
       shortDescription: 'Led a referral feature into development and secured $100K+ in funding. Prototyped referral flows in Figma and analyzed 100+ customer conversations for an estate planning feature.',
       additionalHighlights: [
         'Prototyped referral flows in Figma.',
       ],
       tools: ['Figma', 'Enterpret', 'Customer research'],
+      metrics: [['$100K+', 'Funding secured'], ['100+', 'Customer calls']],
       description: 'Led a referral feature from concept into development, securing $100K+ in funding and aligning design, marketing, and engineering. Analyzed 100+ customer conversations to build the case for estate planning.',
     },
     {
@@ -83,16 +95,17 @@ export const data = {
       company: 'Microsoft',
       logo: 'assets/logos/microsoft.svg',
       role: 'Product Manager',
-      employmentType: '',
+      employmentType: 'Full-Time Contract',
       period: 'Dec 2025 – Apr 2026',
       location: 'Redmond, WA',
       meta: 'DEC 2025 – APR 2026',
-      concise: 'Defined product metrics (SQL, R, Tableau) for 1,000+ stakeholders and led a reporting tool saving 7+ hours per account.',
+      concise: 'Copilot features & reporting tools.',
       shortDescription: 'Defined product metrics using SQL, R, and Tableau for 1,000+ stakeholders. Led a reporting tool that saved account managers 7+ hours per account.',
       additionalHighlights: [
         'Defined product metrics using SQL, R, and Tableau for 1,000+ stakeholders.',
       ],
       tools: ['SQL', 'R', 'Tableau'],
+      metrics: [['1,000+', 'Stakeholders'], ['7+ hrs', 'Saved per account'], ['50+', 'Interviews']],
       description: 'Used 50+ customer interviews to secure support for a new Copilot feature. Led a reporting tool that saved account managers 7+ hours per account.',
     },
     {
@@ -104,12 +117,13 @@ export const data = {
       period: 'Jan – Dec 2025',
       location: 'Toronto, ON',
       meta: 'JAN – DEC 2025',
-      concise: 'Built an executive adoption program generating $60M+ in new pipeline and piloted an AI reporting agent.',
+      concise: 'Executive adoption & Copilot positioning.',
       shortDescription: 'Built a customer adoption program that generated $60M+ in new pipeline. Tested an AI reporting agent and estimated savings of 138+ hours per user annually.',
       additionalHighlights: [
         'Tested an AI reporting agent and estimated savings of 138+ hours per user annually.',
       ],
       tools: ['A/B testing', 'Customer research', 'AI agents'],
+      metrics: [['$60M+', 'New pipeline'], ['96%', 'Recommendation'], ['138+ hrs', 'AI agent savings/yr']],
       description: 'Built an executive adoption program that drove $60M+ in new pipeline and a 96% recommendation rate. Synthesized feedback from 150+ customers to inform Copilot positioning.',
     },
     {
@@ -121,12 +135,13 @@ export const data = {
       period: 'Mar – Sep 2024',
       location: 'Toronto, ON',
       meta: 'MAR – SEP 2024',
-      concise: 'Implemented HubSpot systems cutting $90K in annual costs and refined GTM funnel strategy, growing clients 25%.',
+      concise: 'GTM funnel strategy & CRM systems.',
       shortDescription: 'Implemented HubSpot systems that reduced annual costs by $90K. Built an Excel tool to track product metrics using Looker and Zapier.',
       additionalHighlights: [
         'Implemented HubSpot systems and built an Excel tool to track product metrics using Looker and Zapier.',
       ],
       tools: ['HubSpot', 'Power BI', 'Excel', 'Looker', 'Zapier'],
+      metrics: [['$90K', 'Annual cost cut'], ['+25%', 'Client growth']],
       description: 'Implemented systems that reduced annual costs by $90K and used funnel analysis to refine go-to-market strategy, increasing clients by 25%.',
     },
   ],
@@ -150,6 +165,9 @@ export const data = {
       reflection: 'Exploring how personal AI agents can lower social friction and spark genuine in-person connections.',
       tools: ['TypeScript', 'Cloudflare Workers', 'Cloudflare D1', 'Gemini', 'ElevenLabs'],
       stack: ['TypeScript', 'Cloudflare Workers', 'Gemini', 'ElevenLabs'],
+      metrics: [['LIVE', 'muser.work'], ['MULTI-AGENT', 'Gemini + ElevenLabs']],
+      // Optional preview image path (shown in dialog when set).
+      image: '',
     },
     {
       id: 'tradeproof',
@@ -173,6 +191,9 @@ export const data = {
       ],
       reflection: 'A project that brought customer discovery, rapid building, and early commercial validation into the same weekend.',
       tools: ['OpenAI Codex', 'TypeScript', 'Unity / C#', 'Customer interviews'],
+      metrics: [['YC TRACK', 'TreeHacks 2026'], ['3 PAYING', 'In 48 hours'], ['8 CALLS', 'Customer interviews']],
+      // Optional preview image path (shown in dialog when set).
+      image: '',
     },
     {
       id: 'traint',
@@ -196,6 +217,9 @@ export const data = {
       ],
       reflection: 'Exploring how conversational AI can make customer service training more practical and interactive.',
       tools: ['Next.js', 'Genesys API', 'Voiceflow API', 'Groq API'],
+      metrics: [['1ST PLACE', 'Of 840 competitors'], ['3 APIS', 'Genesys · Voiceflow · Groq']],
+      // Optional preview image path (shown in dialog when set).
+      image: '',
     },
     {
       id: 'bloombuddy',
@@ -215,6 +239,9 @@ export const data = {
       reflection: 'Bridging physical hardware and warm interaction design to address isolation among older adults.',
       tools: ['C++', 'Hardware sensors', 'JavaScript', 'HTML / CSS'],
       stack: ['C++', 'JavaScript', 'HTML / CSS'],
+      metrics: [['SPONSOR PRIZE', 'MakeUofT 2024'], ['HARDWARE', 'C++ sensors + web']],
+      // Optional preview image path (shown in dialog when set).
+      image: '',
     },
   ],
   skills: [
@@ -247,27 +274,7 @@ export const data = {
     { indexTile: '02', name: 'DELF B1 French', date: '' },
     { indexTile: '03', name: 'Google Ads Measurement', date: '' },
   ],
-  /*
-   * Writing entries can be added here (newest first) without modifying app.js.
-   * Provide `url` for external Substack essays, or `body` (array of paragraphs)
-   * for an inline post reader.
-   */
-  writing: [
-    {
-      slug: 'whens-the-last-time-you-did-what',
-      title: 'When’s the last time you did what your doing',
-      date: 'DEC 17, 2026',
-      readTime: '2 MIN READ',
-      summary: 'I can’t remember the last time I actually did what I was doing.',
-      url: 'https://haydenazan.substack.com/p/whens-the-last-time-you-did-what',
-    },
-    {
-      slug: 'why-does-writing-make-me-feel-so',
-      title: 'Why does writing make me feel so naked',
-      date: 'DEC 10, 2026',
-      readTime: '3 MIN READ',
-      summary: 'Ever since I was a kid, showing my parents, my teacher or a friend my writing felt like the equivalent of stripping naked in front of them.',
-      url: 'https://haydenazan.substack.com/p/why-does-writing-make-me-feel-so',
-    },
-  ],
+  // Substack posts auto-sync into posts.js via `npm run sync:blog`.
+  // Append local inline `body` posts like: [...substackPosts, { slug, title, date, readTime, summary, body: [...] }].
+  writing: substackPosts,
 };

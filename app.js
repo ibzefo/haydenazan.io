@@ -18,17 +18,37 @@ const THEMES = [
 ];
 const THEME_STORAGE_KEY = 'twemco-theme';
 
+const TIMEZONES = [
+  { id: 'local', label: 'LOCAL TIME', code: 'AUTO', tz: null },
+  { id: 'hkg', label: 'HONG KONG', code: 'HKG', tz: 'Asia/Hong_Kong' },
+  { id: 'pt', label: 'SAN FRAN', code: 'PT', tz: 'America/Los_Angeles' },
+];
+const TZ_STORAGE_KEY = 'twemco-tz';
+const CLOCK_TILE_KEYS = ['hh', 'mm', 'day', 'mon', 'dd'];
+const DINO_QUIPS = ['honk', 'try hk time', 'check the blog', 'go waterloo', 'boop', 'qt-30'];
+
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const tzFormatters = new Map();
+const flapTimers = new WeakMap();
+
 const site = document.querySelector('#site');
 const dialog = document.querySelector('#detail-dialog');
 const dialogKicker = document.querySelector('#dialog-kicker');
 const dialogContent = document.querySelector('#dialog-content');
 const liveStatus = document.querySelector('#live-status');
+const toastPill = document.querySelector('#toast-pill');
 
 let activeTab = 'home';
 let activePostSlug = null;
 let lastDialogTrigger = null;
+let backdropPointerDown = false;
 let clockRefs = null;
+let clockTickTimer = null;
+let toastTimer = null;
+let copyCueTimer = null;
 let activeTheme = 'putty';
+let activeTz = 'local';
+let dinoController = null;
 
 function getThemeMeta(themeId) {
   return THEMES.find(theme => theme.id === themeId) || THEMES[0];
@@ -43,7 +63,75 @@ function getSavedTheme() {
   }
 }
 
-function applyTheme(themeId, { persist = false, announce = false } = {}) {
+function getTzMeta(tzId) {
+  return TIMEZONES.find(tz => tz.id === tzId) || TIMEZONES[0];
+}
+
+function getSavedTimezone() {
+  try {
+    const saved = localStorage.getItem(TZ_STORAGE_KEY);
+    return TIMEZONES.some(tz => tz.id === saved) ? saved : 'local';
+  } catch {
+    return 'local';
+  }
+}
+
+function getTzFormatter(tzMeta) {
+  if (tzFormatters.has(tzMeta.id)) {
+    return tzFormatters.get(tzMeta.id);
+  }
+  const options = {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    weekday: 'short',
+    month: 'short',
+    day: '2-digit',
+    hourCycle: 'h23',
+  };
+  if (tzMeta.tz) {
+    options.timeZone = tzMeta.tz;
+  }
+  const formatter = new Intl.DateTimeFormat('en-US', options);
+  tzFormatters.set(tzMeta.id, formatter);
+  return formatter;
+}
+
+function getClockParts(now, tzMeta) {
+  try {
+    const parts = {};
+    for (const part of getTzFormatter(tzMeta).formatToParts(now)) {
+      if (part.type !== 'literal') {
+        parts[part.type] = part.value;
+      }
+    }
+    const hhRaw = pad2(parts.hour ?? '00');
+    const hh = hhRaw === '24' ? '00' : hhRaw;
+    const hour24 = Number.parseInt(hh, 10) || 0;
+    return {
+      hh,
+      mm: pad2(parts.minute ?? '00'),
+      day: String(parts.weekday ?? DAYS[now.getDay()]).toUpperCase().slice(0, 3),
+      mon: String(parts.month ?? MONTHS[now.getMonth()]).toUpperCase().slice(0, 3),
+      dd: pad2(parts.day ?? now.getDate()),
+      sec: Number.parseInt(parts.second ?? now.getSeconds(), 10) || 0,
+      meridiem: hour24 < 12 ? 'am' : 'pm',
+    };
+  } catch {
+    const hour24 = now.getHours();
+    return {
+      hh: pad2(hour24),
+      mm: pad2(now.getMinutes()),
+      day: DAYS[now.getDay()],
+      mon: MONTHS[now.getMonth()],
+      dd: pad2(now.getDate()),
+      sec: now.getSeconds(),
+      meridiem: hour24 < 12 ? 'am' : 'pm',
+    };
+  }
+}
+
+function applyTheme(themeId, { persist = false, announce = false, cascade = false } = {}) {
   const theme = getThemeMeta(themeId);
   activeTheme = theme.id;
   document.documentElement.dataset.theme = theme.id;
@@ -67,6 +155,43 @@ function applyTheme(themeId, { persist = false, announce = false } = {}) {
 
   if (announce && liveStatus) {
     liveStatus.textContent = `Theme changed to ${theme.label}.`;
+  }
+
+  if (cascade) {
+    updateClock({ animate: true, forceCascade: true });
+    dinoController?.celebrate();
+  }
+}
+
+function applyTimezone(tzId, { persist = false, announce = false, cascade = false } = {}) {
+  const tz = getTzMeta(tzId);
+  activeTz = tz.id;
+
+  site.querySelectorAll('[data-tz-choice]').forEach(btn => {
+    btn.setAttribute('aria-checked', String(btn.dataset.tzChoice === tz.id));
+  });
+
+  const tzTag = site.querySelector('[data-clock-tz-tag]');
+  if (tzTag) {
+    const isLocal = tz.id === 'local';
+    tzTag.hidden = isLocal;
+    tzTag.textContent = isLocal ? '' : tz.code;
+  }
+
+  if (persist) {
+    try {
+      localStorage.setItem(TZ_STORAGE_KEY, tz.id);
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
+  }
+
+  if (announce && liveStatus) {
+    liveStatus.textContent = `Time zone changed to ${tz.label}.`;
+  }
+
+  if (cascade) {
+    updateClock({ animate: true, forceCascade: true });
   }
 }
 
@@ -99,9 +224,90 @@ function setThemeMenuOpen(open, { dismiss = false, focusOption = false } = {}) {
 
   if (open && focusOption) {
     const activeOption = control.querySelector('[data-theme-choice][aria-checked="true"]')
-      || control.querySelector('[data-theme-choice]');
+      || control.querySelector('[data-theme-choice], [data-tz-choice]');
     if (activeOption) activeOption.focus();
   }
+}
+
+function showToast(label) {
+  if (!toastPill) return;
+  toastPill.innerHTML = `<span class="toast-pip" aria-hidden="true"></span><span>${escapeHtml(label)}</span>`;
+  toastPill.classList.add('is-visible');
+  if (toastTimer !== null) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastPill.classList.remove('is-visible');
+    toastTimer = null;
+  }, 2200);
+}
+
+async function copyEmail(triggerEl) {
+  const email = data.person.email;
+  if (!email) return;
+
+  let copied = false;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(email);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+  }
+
+  if (!copied) {
+    const textarea = document.createElement('textarea');
+    textarea.value = email;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    textarea.style.top = '0';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    } finally {
+      textarea.remove();
+    }
+  }
+
+  if (!copied) return;
+
+  showToast('COPIED · EMAIL');
+  if (triggerEl) {
+    const cue = triggerEl.querySelector('[data-copy-cue]');
+    triggerEl.classList.add('is-copied');
+    if (cue) cue.textContent = 'COPIED ✓';
+    if (copyCueTimer !== null) clearTimeout(copyCueTimer);
+    copyCueTimer = setTimeout(() => {
+      if (triggerEl.isConnected) {
+        triggerEl.classList.remove('is-copied');
+        const currentCue = triggerEl.querySelector('[data-copy-cue]');
+        if (currentCue) currentCue.textContent = 'COPY';
+      }
+      copyCueTimer = null;
+    }, 2200);
+  }
+
+  if (liveStatus) {
+    liveStatus.textContent = 'Email address copied to clipboard.';
+  }
+}
+
+function renderMetricsHtml(metrics) {
+  if (!Array.isArray(metrics) || !metrics.length) return '';
+  return `
+    <div class="dialog-metrics">
+      ${metrics.map(([val, label]) => `
+        <div class="dialog-metric">
+          <span class="dialog-metric-value">${escapeHtml(val)}</span>
+          <span class="dialog-metric-label">${escapeHtml(label)}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
 }
 
 function escapeHtml(value) {
@@ -283,7 +489,7 @@ function renderHomeTab() {
         ${availabilityHtml}
       </div>
       <nav class="home-links" aria-label="Social links and résumé">${renderPrimaryLinks('key-btn key-btn-lg')}</nav>
-      ${person.emailDisplay ? `<p class="home-email">${escapeHtml(person.emailDisplay)}</p>` : ''}
+      ${person.emailDisplay ? `<button type="button" class="home-email-btn" data-copy-email aria-label="Copy email address ${escapeHtml(person.email)}"><span>${escapeHtml(person.emailDisplay)}</span><span class="home-email-cue" data-copy-cue aria-hidden="true">COPY</span></button>` : ''}
     </section>
   `;
 }
@@ -330,6 +536,24 @@ function renderAboutTab() {
       meta: education.period.toUpperCase(),
     }),
   });
+
+  const nowHtml = Array.isArray(person.now) && person.now.length
+    ? `
+      <section class="content-section">
+        <div class="section-head">
+          <h2 class="section-label">NOW</h2>
+        </div>
+        <ul class="now-list">
+          ${person.now.map(item => `
+            <li class="now-row">
+              <span class="now-key">${escapeHtml(item.key)}</span>
+              <span class="now-val">${escapeHtml(item.value)}</span>
+            </li>
+          `).join('')}
+        </ul>
+      </section>
+    `
+    : '';
 
   const hasPersonalNote = Boolean(person.personalNote?.trim());
   const activeSocials = (person.additionalSocials || []).filter(item => item.href?.trim());
@@ -383,7 +607,7 @@ function renderAboutTab() {
   return `
     <div class="page-stage page-about split-grid">
       <h1 class="sr-only">${escapeHtml(getTabMeta('about').title)}</h1>
-      <div class="split-col">${profileHtml}${moreHtml}</div>
+      <div class="split-col">${profileHtml}${nowHtml}${moreHtml}</div>
       <div class="split-col">${communitiesHtml}${certificationsHtml}</div>
     </div>
   `;
@@ -391,7 +615,7 @@ function renderAboutTab() {
 
 function renderPostReader(post) {
   const paragraphs = (post.body || []).map(p => `<p>${escapeHtml(p)}</p>`).join('');
-  const metaText = [post.badge, post.date].filter(Boolean).join(' · ');
+  const metaText = [post.badge, post.date, post.readTime].filter(Boolean).join(' · ');
   return `
     <article class="post-reader">
       <div class="post-back">
@@ -434,6 +658,8 @@ function renderBlogTab() {
           title: 'WRITING',
           actionHtml: substackAction,
           rowsHtml: writing.map(post => {
+            const metaParts = [post.date, post.readTime].filter(Boolean);
+            const meta = metaParts.length ? `${metaParts.join(' · ')} ↗` : 'READ ↗';
             if (post.url) {
               return renderRow({
                 href: post.url,
@@ -441,7 +667,7 @@ function renderBlogTab() {
                 title: post.title,
                 badge: post.badge || '',
                 description: post.summary || '',
-                meta: `${post.date || 'READ'} ↗`,
+                meta,
               });
             }
             return renderRow({
@@ -450,7 +676,7 @@ function renderBlogTab() {
               title: post.title,
               badge: post.badge || '',
               description: post.summary || '',
-              meta: `${post.date || 'READ'} ↗`,
+              meta,
             });
           }).join(''),
         });
@@ -489,6 +715,20 @@ function renderShell() {
     </button>
   `).join('');
 
+  const tzOptionsHtml = TIMEZONES.map(tz => `
+    <button
+      type="button"
+      class="tz-option"
+      role="menuitemradio"
+      aria-checked="${String(tz.id === activeTz)}"
+      data-tz-choice="${tz.id}"
+    >
+      <span>${tz.label}</span>
+      <span class="tz-code">${tz.code}</span>
+      <span class="theme-check" aria-hidden="true"></span>
+    </button>
+  `).join('');
+
   site.innerHTML = `
     <header class="header-plate">
       <div class="header-left" data-header-left></div>
@@ -505,12 +745,13 @@ function renderShell() {
           >i</button>
           <div id="clock-info-popover" class="clock-info-popover" role="region" aria-label="About this Twemco QT-30 UI">
             <div class="info-pop-media">
-              <img src="assets/twemco-qt30.jpg" alt="Light-blue Twemco QT-30 quartz flip clock from Hong Kong" width="240" height="180" loading="eager">
+              <img src="assets/twemco-qt30.jpg" alt="Light-blue Twemco QT-30 quartz flip clock from Hong Kong" loading="lazy" decoding="async" width="240" height="180">
             </div>
             <p class="info-pop-kicker">TWEMCO QT-30 · HONG KONG</p>
             <p class="info-pop-text">This UI was inspired by my Twemco QT-30 flip clock from Hong Kong.</p>
           </div>
         </div>
+        <span class="clock-tz-tag" data-clock-tz-tag hidden></span>
         <div class="clock-theme-control" data-theme-control>
           <button
             type="button"
@@ -519,14 +760,17 @@ function renderShell() {
             aria-haspopup="menu"
             aria-expanded="false"
             aria-controls="clock-theme-menu"
-            aria-label="Local time — change Twemco theme"
-            title="Hover or click to switch Twemco theme"
+            aria-label="Local time — change Twemco theme or time zone"
+            title="Hover or click to switch Twemco theme or time zone"
           >
-            <span class="flap-tile flap-clock" data-clock="hh">--</span><span class="clock-sep" data-clock="sep" aria-hidden="true">:</span><span class="flap-tile flap-clock" data-clock="mm">--</span><span class="clock-divider" aria-hidden="true"></span><span class="flap-tile flap-clock flap-day" data-clock="day">---</span><span class="flap-tile flap-clock flap-mon" data-clock="mon">---</span><span class="flap-tile flap-clock" data-clock="dd">--</span>
+            <span class="flap-tile flap-clock flap-hour" data-clock="hh"><span class="flap-meridiem" data-clock-meridiem aria-hidden="true"></span><span class="flap-readout">--</span></span><span class="clock-sep" data-clock="sep" aria-hidden="true">:</span><span class="flap-tile flap-clock" data-clock="mm"><span class="flap-readout">--</span></span><span class="clock-divider" aria-hidden="true"></span><span class="flap-tile flap-clock flap-day" data-clock="day"><span class="flap-readout">---</span></span><span class="flap-tile flap-clock flap-mon" data-clock="mon"><span class="flap-readout">---</span></span><span class="flap-tile flap-clock" data-clock="dd"><span class="flap-readout">--</span></span>
           </button>
-          <div id="clock-theme-menu" class="theme-menu" role="menu" aria-label="Twemco clock themes">
+          <div id="clock-theme-menu" class="theme-menu" role="menu" aria-label="Twemco clock themes and time zones">
             <span class="theme-menu-label">TWEMCO THEME</span>
             ${themeOptionsHtml}
+            <div class="theme-menu-divider" role="separator"></div>
+            <span class="theme-menu-label">TIME ZONE</span>
+            ${tzOptionsHtml}
           </div>
         </div>
       </div>
@@ -542,6 +786,7 @@ function renderShell() {
   clockRefs = {
     trigger: site.querySelector('[data-theme-toggle]'),
     hh: site.querySelector('[data-clock="hh"]'),
+    meridiem: site.querySelector('[data-clock-meridiem]'),
     sep: site.querySelector('[data-clock="sep"]'),
     mm: site.querySelector('[data-clock="mm"]'),
     day: site.querySelector('[data-clock="day"]'),
@@ -550,31 +795,111 @@ function renderShell() {
   };
 }
 
-function updateClock() {
-  if (!clockRefs) return;
-  const now = new Date();
-  const next = {
-    hh: pad2(now.getHours()),
-    mm: pad2(now.getMinutes()),
-    day: DAYS[now.getDay()],
-    mon: MONTHS[now.getMonth()],
-    dd: pad2(now.getDate()),
-  };
-  for (const [key, val] of Object.entries(next)) {
-    const el = clockRefs[key];
-    if (el && el.textContent !== val) {
-      el.textContent = val;
+function clearFlapTimers(tileEl) {
+  const timers = flapTimers.get(tileEl);
+  if (!timers) return;
+  if (timers.start !== null) clearTimeout(timers.start);
+  if (timers.cleanup !== null) clearTimeout(timers.cleanup);
+  flapTimers.delete(tileEl);
+}
+
+function removeFlapLeaves(tileEl) {
+  tileEl.querySelectorAll('.flap-leaf').forEach(leaf => leaf.remove());
+  tileEl.classList.remove('is-flipping');
+}
+
+function makeFlapLeaf(className, text) {
+  const leaf = document.createElement('span');
+  leaf.className = `flap-leaf ${className}`;
+  leaf.setAttribute('aria-hidden', 'true');
+  const inner = document.createElement('span');
+  inner.className = 'flap-leaf-inner';
+  inner.textContent = text;
+  leaf.appendChild(inner);
+  return leaf;
+}
+
+function flipTile(tileEl, nextVal, { animate = true, delayMs = 0, force = false } = {}) {
+  if (!tileEl) return;
+  const readout = tileEl.querySelector('.flap-readout');
+  const prevVal = tileEl.dataset.value || readout?.textContent || '';
+
+  clearFlapTimers(tileEl);
+  tileEl.dataset.value = nextVal;
+
+  const isPlaceholder = !prevVal || prevVal === '--' || prevVal === '---';
+  if (!animate || isPlaceholder || (!force && prevVal === nextVal) || reducedMotionQuery.matches) {
+    removeFlapLeaves(tileEl);
+    if (readout && readout.textContent !== nextVal) {
+      readout.textContent = nextVal;
     }
+    return;
+  }
+
+  const runFlip = () => {
+    removeFlapLeaves(tileEl);
+    if (readout) {
+      readout.textContent = nextVal;
+    }
+    tileEl.append(
+      makeFlapLeaf('flap-top-static', nextVal),
+      makeFlapLeaf('flap-bottom-static', prevVal),
+      makeFlapLeaf('flap-top-fold', prevVal),
+      makeFlapLeaf('flap-bottom-fold', nextVal),
+    );
+    tileEl.classList.add('is-flipping');
+
+    const cleanup = setTimeout(() => {
+      removeFlapLeaves(tileEl);
+      flapTimers.delete(tileEl);
+    }, 320);
+
+    flapTimers.set(tileEl, { start: null, cleanup });
+  };
+
+  if (delayMs > 0) {
+    const start = setTimeout(runFlip, delayMs);
+    flapTimers.set(tileEl, { start, cleanup: null });
+  } else {
+    runFlip();
+  }
+}
+
+function updateClock({ animate = true, forceCascade = false } = {}) {
+  if (!clockRefs) return;
+  const tz = getTzMeta(activeTz);
+  const parts = getClockParts(new Date(), tz);
+
+  CLOCK_TILE_KEYS.forEach((key, index) => {
+    flipTile(clockRefs[key], parts[key], {
+      animate,
+      delayMs: forceCascade ? index * 45 : 0,
+      force: forceCascade,
+    });
+  });
+
+  if (clockRefs.meridiem && clockRefs.meridiem.textContent !== parts.meridiem) {
+    clockRefs.meridiem.textContent = parts.meridiem;
   }
   if (clockRefs.sep) {
-    clockRefs.sep.classList.toggle('is-dim', now.getSeconds() % 2 === 1);
+    clockRefs.sep.classList.toggle('is-dim', parts.sec % 2 === 1);
   }
   if (clockRefs.trigger) {
-    const label = `Local time ${next.hh}:${next.mm}, ${next.day} ${next.mon} ${next.dd} — change Twemco theme`;
+    const tzLabel = tz.id === 'local' ? 'Local time' : `${tz.label} (${tz.code})`;
+    const label = `${tzLabel} ${parts.hh}:${parts.mm}, ${parts.day} ${parts.mon} ${parts.dd} — change Twemco theme or time zone`;
     if (clockRefs.trigger.getAttribute('aria-label') !== label) {
       clockRefs.trigger.setAttribute('aria-label', label);
     }
   }
+}
+
+function scheduleClockTick() {
+  if (clockTickTimer !== null) clearTimeout(clockTickTimer);
+  const delay = 1000 - (Date.now() % 1000) + 5;
+  clockTickTimer = setTimeout(() => {
+    updateClock({ animate: true });
+    scheduleClockTick();
+  }, delay);
 }
 
 function syncUrl(tabId, postSlug, replace = false) {
@@ -673,6 +998,7 @@ function openExperienceDialog(expId, trigger) {
 
   dialogContent.innerHTML = `
     <h2 id="dialog-title" class="dialog-title">${escapeHtml(`${exp.company} — ${exp.role}`)}</h2>
+    ${renderMetricsHtml(exp.metrics)}
     <p class="dialog-lede">${escapeHtml(exp.description)}</p>
     ${highlights.map(item => `<p>${escapeHtml(item)}</p>`).join('')}
     ${toolsHtml}
@@ -704,8 +1030,14 @@ function openProjectDialog(projectId, trigger) {
       }).join('')}</div>`
     : '';
 
+  const mediaHtml = project.image?.trim()
+    ? `<div class="dialog-media"><img src="${escapeHtml(safeHref(project.image))}" alt="${escapeHtml(project.title)} preview" loading="lazy" decoding="async"></div>`
+    : '';
+
   dialogContent.innerHTML = `
     <h2 id="dialog-title" class="dialog-title">${escapeHtml(project.title)}</h2>
+    ${renderMetricsHtml(project.metrics)}
+    ${mediaHtml}
     <p class="dialog-lede">${escapeHtml(project.summary)}</p>
     <h3 class="dialog-section-label">What I built</h3>
     <p>${escapeHtml(project.technicalSummary)}</p>
@@ -755,11 +1087,27 @@ site.addEventListener('click', event => {
 
   const themeChoice = event.target.closest('[data-theme-choice]');
   if (themeChoice) {
-    applyTheme(themeChoice.dataset.themeChoice, { persist: true, announce: true });
+    applyTheme(themeChoice.dataset.themeChoice, { persist: true, announce: true, cascade: true });
     setThemeMenuOpen(false, { dismiss: true });
     if (event.detail === 0) {
       site.querySelector('[data-theme-toggle]')?.focus();
     }
+    return;
+  }
+
+  const tzChoice = event.target.closest('[data-tz-choice]');
+  if (tzChoice) {
+    applyTimezone(tzChoice.dataset.tzChoice, { persist: true, announce: true, cascade: true });
+    setThemeMenuOpen(false, { dismiss: true });
+    if (event.detail === 0) {
+      site.querySelector('[data-theme-toggle]')?.focus();
+    }
+    return;
+  }
+
+  const copyBtn = event.target.closest('[data-copy-email]');
+  if (copyBtn) {
+    copyEmail(copyBtn);
     return;
   }
 
@@ -808,8 +1156,8 @@ site.addEventListener('keydown', event => {
   const themeControl = event.target.closest('[data-theme-control]');
   if (themeControl) {
     const toggle = themeControl.querySelector('[data-theme-toggle]');
-    const options = Array.from(themeControl.querySelectorAll('[data-theme-choice]'));
-    const currentOption = event.target.closest('[data-theme-choice]');
+    const options = Array.from(themeControl.querySelectorAll('[data-theme-choice], [data-tz-choice]'));
+    const currentOption = event.target.closest('[data-theme-choice], [data-tz-choice]');
 
     if (event.key === 'Escape') {
       const wasOpen = themeControl.classList.contains('is-open');
@@ -864,20 +1212,27 @@ site.addEventListener('keydown', event => {
 });
 
 if (dialog) {
+  dialog.addEventListener('pointerdown', event => {
+    backdropPointerDown = event.target === dialog;
+  });
+
   dialog.addEventListener('click', event => {
     if (event.target.closest('.dialog-close')) {
+      backdropPointerDown = false;
       dialog.close();
       return;
     }
-    if (event.target === dialog) {
+    if (backdropPointerDown && event.target === dialog) {
       const rect = dialog.getBoundingClientRect();
       const inside = event.clientX >= rect.left && event.clientX <= rect.right
         && event.clientY >= rect.top && event.clientY <= rect.bottom;
       if (!inside) dialog.close();
     }
+    backdropPointerDown = false;
   });
 
   dialog.addEventListener('close', () => {
+    backdropPointerDown = false;
     if (lastDialogTrigger && lastDialogTrigger.isConnected) {
       lastDialogTrigger.focus({ preventScroll: true });
     }
@@ -898,12 +1253,17 @@ document.addEventListener('click', event => {
 
 window.addEventListener('popstate', renderFromLocation);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) updateClock();
+  if (!document.hidden) {
+    updateClock({ animate: false });
+    scheduleClockTick();
+  }
 });
 
 activeTheme = getSavedTheme();
+activeTz = getSavedTimezone();
 renderShell();
 applyTheme(activeTheme);
+applyTimezone(activeTz);
 const themeControlEl = site.querySelector('[data-theme-control]');
 if (themeControlEl) {
   themeControlEl.addEventListener('pointerleave', () => {
@@ -929,10 +1289,37 @@ if (infoControlEl) {
 function initDino() {
   const walker = document.querySelector('.dino-walker');
   const sprite = document.querySelector('.dino-sprite');
-  if (!walker || !sprite) return;
+  const bubble = document.querySelector('.dino-bubble');
+  if (!walker || !sprite) return { celebrate() {} };
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (reducedMotion.matches) return;
+  let quipIndex = 0;
+  let bubbleTimer = null;
+
+  function showBubble() {
+    if (!bubble) return;
+    bubble.textContent = DINO_QUIPS[quipIndex % DINO_QUIPS.length];
+    quipIndex += 1;
+    bubble.classList.add('is-visible');
+    if (bubbleTimer !== null) clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => {
+      bubble.classList.remove('is-visible');
+      bubbleTimer = null;
+    }, 1800);
+  }
+
+  let triggerHop = () => {};
+  let pauseAndBoop = () => {};
+
+  sprite.addEventListener('click', () => {
+    showBubble();
+    if (!reducedMotionQuery.matches) {
+      pauseAndBoop();
+    }
+  });
+
+  if (reducedMotionQuery.matches) {
+    return { celebrate() {} };
+  }
 
   const DINO_W = 38;
   const MARGIN = 18;
@@ -959,11 +1346,20 @@ function initDino() {
   let rafId = null;
   let lastTs = 0;
 
-  function triggerHop(strength = rand(205, 255)) {
+  triggerHop = (strength = rand(205, 255)) => {
     if (y > 0.5) return;
     vy = strength;
     y = 0.6;
-  }
+  };
+
+  pauseAndBoop = () => {
+    mode = 'idle';
+    speed = 0;
+    timer = Math.max(timer, 1.1);
+    lookTimer = 0;
+    triggerHop(235);
+    pendingFollowupHops = 1;
+  };
 
   function pickWalk(forceDir = null) {
     const b = bounds();
@@ -1077,7 +1473,7 @@ function initDino() {
   }
 
   function start() {
-    if (rafId !== null || document.hidden || reducedMotion.matches) return;
+    if (rafId !== null || document.hidden || reducedMotionQuery.matches) return;
     lastTs = 0;
     rafId = requestAnimationFrame(tick);
   }
@@ -1096,9 +1492,17 @@ function initDino() {
 
   render();
   start();
+
+  return {
+    celebrate() {
+      if (!reducedMotionQuery.matches) {
+        triggerHop(220);
+      }
+    },
+  };
 }
 
-updateClock();
-setInterval(updateClock, 1000);
+updateClock({ animate: false });
+scheduleClockTick();
 renderFromLocation();
-initDino();
+dinoController = initDino();
