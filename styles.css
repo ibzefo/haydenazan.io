@@ -608,8 +608,13 @@ a {
 }
 
 @media (max-width: 519px) {
+  .header-left {
+    display: none;
+  }
+
   .header-right {
     gap: 6px;
+    align-self: center;
   }
 
   .clock-info-control {
@@ -889,6 +894,26 @@ a {
   max-width: 960px;
 }
 
+.work-interests,
+.work-interests ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+
+.work-interests {
+  margin-top: 16px;
+}
+
+.work-interests ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-body);
+}
+
 .page-about {
   max-width: 1060px;
 }
@@ -963,11 +988,20 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   padding: 6px 14px;
   border-radius: 9px;
   background: var(--bg-surface);
   border: 1px solid var(--border-panel);
   max-width: 100%;
+}
+
+.home-availability::before {
+  content: "";
+  flex: 0 0 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #36a369;
 }
 
 .home-avail-text {
@@ -1594,6 +1628,10 @@ a {
   flex-wrap: wrap;
 }
 
+.footer-location {
+  margin-inline-start: auto;
+}
+
 .footer-links[hidden] {
   display: none;
 }
@@ -2075,6 +2113,11 @@ body:has(dialog[open]) {
     display: grid;
     align-items: center;
     min-height: 44px;
+  }
+
+  .footer-location {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 }
 

@@ -9,7 +9,6 @@ export const data = {
     name: 'Hayden Azan',
     firstName: 'Hayden',
     subtitle: 'PRODUCT MANAGEMENT · WATERLOO',
-    handle: 'IBZEFO.GITHUB.IO',
     footerLocation: 'TORONTO, WATERLOO, NYC',
     homeKicker: 'BASc MANAGEMENT ENGINEERING · UNIVERSITY OF WATERLOO',
     homeTagline: 'Current PM @ Datadog · Ex-PM at BitGo & Microsoft',
@@ -56,6 +55,7 @@ export const data = {
       { label: 'X / TWITTER', href: '', note: 'Add profile URL in data.js' },
     ],
   },
+  interests: ['AI observability', 'AI safety', 'Consumer hardware/software'],
   experience: [
     {
       id: 'datadog',

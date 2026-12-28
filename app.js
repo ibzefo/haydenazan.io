@@ -405,7 +405,16 @@ function renderWorkTab() {
     rowsHtml: data.experience.map(renderExperienceRow).join(''),
   });
 
-  return `<div class="page-stage page-work"><h1 class="sr-only">${escapeHtml(getTabMeta('work').title)}</h1>${experienceHtml}</div>`;
+  return `
+    <div class="page-stage page-work">
+      <h1 class="sr-only">${escapeHtml(getTabMeta('work').title)}</h1>
+      ${experienceHtml}
+      <section class="work-interests">
+        <h2 class="section-label">Areas of interest</h2>
+        <ul>${data.interests.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+      </section>
+    </div>
+  `;
 }
 
 function renderProjectsTab() {
@@ -659,9 +668,8 @@ function renderShell() {
     </header>
     <div id="panel-content" class="panel-content" role="tabpanel" aria-labelledby="tab-home" tabindex="-1"></div>
     <footer class="footer-plate">
-      <span>${escapeHtml(person.handle)}</span>
       <nav class="footer-links" data-footer-links aria-label="Quick links">${renderFooterLinks()}</nav>
-      <span>${escapeHtml(person.footerLocation)}</span>
+      <span class="footer-location">${escapeHtml(person.footerLocation)}</span>
     </footer>
   `;
 
