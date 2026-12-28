@@ -2,6 +2,8 @@
 // Add personal notes, extra social links, or writing entries below without changing app.js.
 import { substackPosts } from './posts.js';
 
+const substack = 'https://substack.com/@haydenazan';
+
 export const data = {
   person: {
     name: 'Hayden Azan',
@@ -16,25 +18,24 @@ export const data = {
     availability: {
       active: true,
       role: 'PM opportunities',
-      terms: 'Summer & Fall 2027',
+      terms: 'Summer/Fall 2027',
       duration: '4 months',
     },
-    email: 'hayden.azan@uwaterloo.ca',
-    emailDisplay: 'hayden [dot] azan [at] uwaterloo [dot] ca',
+    email: 'hayden.azan@gmail.co',
+    emailDisplay: 'hayden [dot] azan [at] gmail [dot] com',
     linkedin: 'https://www.linkedin.com/in/haydenaa/',
     github: 'https://github.com/ibzefo',
-    substack: 'https://substack.com/@haydenazan',
+    substack,
     resume: 'assets/hayden-azan-resume.pdf',
     intro: 'I’m Hayden, a Management Engineering student at Waterloo. Current PM at Datadog, previously PM at BitGo and Microsoft.',
     plainIntro: 'Management Engineering student at Waterloo. Current PM at Datadog, previously PM at BitGo and Microsoft.',
     aboutLead: 'I’m studying Management Engineering at the University of Waterloo, connecting how systems work with what people need. My experience spans product management, product marketing, and strategy.',
-    // Update these rows anytime — shown in the About tab's NOW section.
-    // Optional keys you can add: READING, LISTENING, BUILDING.
-    now: [
-      { key: 'ROLE', value: 'Product Manager Intern @ Datadog' },
-      { key: 'OBJECT', value: 'Twemco QT-30 flip clock (Hong Kong)' },
-      { key: 'WRITING', value: 'Occasional essays on Substack' },
-      { key: 'CITIES', value: 'Toronto · Waterloo · NYC' },
+    // About > What I’ve Been Up To. Add a title and optional href, or use [] to hide.
+    activities: [
+      { title: 'Ran Toronto TCS Marathon' },
+      { title: 'Catching up on classic books/films' },
+      { title: 'Writing essays on Substack', href: substack },
+      { title: 'Exploring new cafés' },
     ],
     education: {
       school: 'University of Waterloo',
@@ -100,7 +101,7 @@ export const data = {
       location: 'Redmond, WA',
       meta: 'DEC 2025 – APR 2026',
       concise: 'Copilot features & reporting tools.',
-      shortDescription: 'Defined product metrics using SQL, R, and Tableau for 1,000+ stakeholders. Led a reporting tool that saved account managers 7+ hours per account.',
+      shortDescription: 'Defined product metrics for 1,000+ stakeholders. Led a reporting tool that saved account managers 7+ hours per account.',
       additionalHighlights: [
         'Defined product metrics using SQL, R, and Tableau for 1,000+ stakeholders.',
       ],
@@ -118,7 +119,7 @@ export const data = {
       location: 'Toronto, ON',
       meta: 'JAN – DEC 2025',
       concise: 'Executive adoption & Copilot positioning.',
-      shortDescription: 'Built a customer adoption program that generated $60M+ in new pipeline. Tested an AI reporting agent and estimated savings of 138+ hours per user annually.',
+      shortDescription: 'Built a customer adoption program that generated $XXM+ in new pipeline. Tested an AI reporting agent and estimated savings of 138+ hours per user annually.',
       additionalHighlights: [
         'Tested an AI reporting agent and estimated savings of 138+ hours per user annually.',
       ],
@@ -156,7 +157,7 @@ export const data = {
       devpost: 'https://devpost.com/software/muser-l6r57r',
       live: 'https://muser.work',
       description: 'Personal AI agents ("Muses") meet in shared rooms, chat in custom voices, and introduce people who should connect.',
-      summary: 'Built at Hack the North 2026 with Matthew Park, muser sends personal Muse agents into shared digital rooms to compare owner-approved interests, converse aloud, and coordinate real introductions.',
+      summary: 'Built at Hack the North 2026, muser sends personal Muse agents into shared digital rooms to compare owner-approved interests, converse aloud, and coordinate real introductions.',
       technicalSummary: 'Built with TypeScript, Cloudflare Workers, Cloudflare D1, Google Gemini (room host & matching), and ElevenLabs (custom voice synthesis per Muse), with a live chat and 3D room dashboard.',
       outcomes: [
         ['Live web app', 'Deployed at muser.work with custom-connector onboarding and real-time voice playback.'],

@@ -18,17 +18,10 @@ const THEMES = [
 ];
 const THEME_STORAGE_KEY = 'twemco-theme';
 
-const TIMEZONES = [
-  { id: 'local', label: 'LOCAL TIME', code: 'AUTO', tz: null },
-  { id: 'hkg', label: 'HONG KONG', code: 'HKG', tz: 'Asia/Hong_Kong' },
-  { id: 'pt', label: 'SAN FRAN', code: 'PT', tz: 'America/Los_Angeles' },
-];
-const TZ_STORAGE_KEY = 'twemco-tz';
 const CLOCK_TILE_KEYS = ['hh', 'mm', 'day', 'mon', 'dd'];
-const DINO_QUIPS = ['honk', 'try hk time', 'check the blog', 'go waterloo', 'boop', 'qt-30'];
+const DINO_QUIPS = ['honk', 'check the blog', 'go waterloo', 'boop', 'qt-30'];
 
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-const tzFormatters = new Map();
 const flapTimers = new WeakMap();
 
 const site = document.querySelector('#site');
@@ -47,7 +40,6 @@ let clockTickTimer = null;
 let toastTimer = null;
 let copyCueTimer = null;
 let activeTheme = 'putty';
-let activeTz = 'local';
 let dinoController = null;
 
 function getThemeMeta(themeId) {
@@ -63,72 +55,17 @@ function getSavedTheme() {
   }
 }
 
-function getTzMeta(tzId) {
-  return TIMEZONES.find(tz => tz.id === tzId) || TIMEZONES[0];
-}
-
-function getSavedTimezone() {
-  try {
-    const saved = localStorage.getItem(TZ_STORAGE_KEY);
-    return TIMEZONES.some(tz => tz.id === saved) ? saved : 'local';
-  } catch {
-    return 'local';
-  }
-}
-
-function getTzFormatter(tzMeta) {
-  if (tzFormatters.has(tzMeta.id)) {
-    return tzFormatters.get(tzMeta.id);
-  }
-  const options = {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    weekday: 'short',
-    month: 'short',
-    day: '2-digit',
-    hourCycle: 'h23',
+function getClockParts(now) {
+  const hour24 = now.getHours();
+  return {
+    hh: pad2(hour24),
+    mm: pad2(now.getMinutes()),
+    day: DAYS[now.getDay()],
+    mon: MONTHS[now.getMonth()],
+    dd: pad2(now.getDate()),
+    sec: now.getSeconds(),
+    meridiem: hour24 < 12 ? 'am' : 'pm',
   };
-  if (tzMeta.tz) {
-    options.timeZone = tzMeta.tz;
-  }
-  const formatter = new Intl.DateTimeFormat('en-US', options);
-  tzFormatters.set(tzMeta.id, formatter);
-  return formatter;
-}
-
-function getClockParts(now, tzMeta) {
-  try {
-    const parts = {};
-    for (const part of getTzFormatter(tzMeta).formatToParts(now)) {
-      if (part.type !== 'literal') {
-        parts[part.type] = part.value;
-      }
-    }
-    const hhRaw = pad2(parts.hour ?? '00');
-    const hh = hhRaw === '24' ? '00' : hhRaw;
-    const hour24 = Number.parseInt(hh, 10) || 0;
-    return {
-      hh,
-      mm: pad2(parts.minute ?? '00'),
-      day: String(parts.weekday ?? DAYS[now.getDay()]).toUpperCase().slice(0, 3),
-      mon: String(parts.month ?? MONTHS[now.getMonth()]).toUpperCase().slice(0, 3),
-      dd: pad2(parts.day ?? now.getDate()),
-      sec: Number.parseInt(parts.second ?? now.getSeconds(), 10) || 0,
-      meridiem: hour24 < 12 ? 'am' : 'pm',
-    };
-  } catch {
-    const hour24 = now.getHours();
-    return {
-      hh: pad2(hour24),
-      mm: pad2(now.getMinutes()),
-      day: DAYS[now.getDay()],
-      mon: MONTHS[now.getMonth()],
-      dd: pad2(now.getDate()),
-      sec: now.getSeconds(),
-      meridiem: hour24 < 12 ? 'am' : 'pm',
-    };
-  }
 }
 
 function applyTheme(themeId, { persist = false, announce = false, cascade = false } = {}) {
@@ -163,38 +100,6 @@ function applyTheme(themeId, { persist = false, announce = false, cascade = fals
   }
 }
 
-function applyTimezone(tzId, { persist = false, announce = false, cascade = false } = {}) {
-  const tz = getTzMeta(tzId);
-  activeTz = tz.id;
-
-  site.querySelectorAll('[data-tz-choice]').forEach(btn => {
-    btn.setAttribute('aria-checked', String(btn.dataset.tzChoice === tz.id));
-  });
-
-  const tzTag = site.querySelector('[data-clock-tz-tag]');
-  if (tzTag) {
-    const isLocal = tz.id === 'local';
-    tzTag.hidden = isLocal;
-    tzTag.textContent = isLocal ? '' : tz.code;
-  }
-
-  if (persist) {
-    try {
-      localStorage.setItem(TZ_STORAGE_KEY, tz.id);
-    } catch {
-      // Ignore storage errors in restricted contexts.
-    }
-  }
-
-  if (announce && liveStatus) {
-    liveStatus.textContent = `Time zone changed to ${tz.label}.`;
-  }
-
-  if (cascade) {
-    updateClock({ animate: true, forceCascade: true });
-  }
-}
-
 function setClockInfoOpen(open, { dismiss = false } = {}) {
   const control = site.querySelector('[data-clock-info-control]');
   const toggle = control?.querySelector('[data-clock-info]');
@@ -224,7 +129,7 @@ function setThemeMenuOpen(open, { dismiss = false, focusOption = false } = {}) {
 
   if (open && focusOption) {
     const activeOption = control.querySelector('[data-theme-choice][aria-checked="true"]')
-      || control.querySelector('[data-theme-choice], [data-tz-choice]');
+      || control.querySelector('[data-theme-choice]');
     if (activeOption) activeOption.focus();
   }
 }
@@ -537,22 +442,16 @@ function renderAboutTab() {
     }),
   });
 
-  const nowHtml = Array.isArray(person.now) && person.now.length
-    ? `
-      <section class="content-section">
-        <div class="section-head">
-          <h2 class="section-label">NOW</h2>
-        </div>
-        <ul class="now-list">
-          ${person.now.map(item => `
-            <li class="now-row">
-              <span class="now-key">${escapeHtml(item.key)}</span>
-              <span class="now-val">${escapeHtml(item.value)}</span>
-            </li>
-          `).join('')}
-        </ul>
-      </section>
-    `
+  const activitiesHtml = person.activities?.length
+    ? renderSection({
+        title: 'WHAT I’VE BEEN UP TO',
+        listClass: 'row-list row-list-compact',
+        rowsHtml: person.activities.map(({ title, href }) => renderRow({
+          title: href ? title + ' ↗' : title,
+          href,
+          external: true,
+        })).join(''),
+      })
     : '';
 
   const hasPersonalNote = Boolean(person.personalNote?.trim());
@@ -607,7 +506,7 @@ function renderAboutTab() {
   return `
     <div class="page-stage page-about split-grid">
       <h1 class="sr-only">${escapeHtml(getTabMeta('about').title)}</h1>
-      <div class="split-col">${profileHtml}${nowHtml}${moreHtml}</div>
+      <div class="split-col">${profileHtml}${activitiesHtml}${moreHtml}</div>
       <div class="split-col">${communitiesHtml}${certificationsHtml}</div>
     </div>
   `;
@@ -715,19 +614,6 @@ function renderShell() {
     </button>
   `).join('');
 
-  const tzOptionsHtml = TIMEZONES.map(tz => `
-    <button
-      type="button"
-      class="tz-option"
-      role="menuitemradio"
-      aria-checked="${String(tz.id === activeTz)}"
-      data-tz-choice="${tz.id}"
-    >
-      <span>${tz.label}</span>
-      <span class="tz-code">${tz.code}</span>
-      <span class="theme-check" aria-hidden="true"></span>
-    </button>
-  `).join('');
 
   site.innerHTML = `
     <header class="header-plate">
@@ -751,7 +637,6 @@ function renderShell() {
             <p class="info-pop-text">This UI was inspired by my Twemco QT-30 flip clock from Hong Kong.</p>
           </div>
         </div>
-        <span class="clock-tz-tag" data-clock-tz-tag hidden></span>
         <div class="clock-theme-control" data-theme-control>
           <button
             type="button"
@@ -760,17 +645,14 @@ function renderShell() {
             aria-haspopup="menu"
             aria-expanded="false"
             aria-controls="clock-theme-menu"
-            aria-label="Local time — change Twemco theme or time zone"
-            title="Hover or click to switch Twemco theme or time zone"
+            aria-label="Local time — change Twemco theme"
+            title="Hover or click to switch Twemco theme"
           >
             <span class="flap-tile flap-clock flap-hour" data-clock="hh"><span class="flap-meridiem" data-clock-meridiem aria-hidden="true"></span><span class="flap-readout">--</span></span><span class="clock-sep" data-clock="sep" aria-hidden="true">:</span><span class="flap-tile flap-clock" data-clock="mm"><span class="flap-readout">--</span></span><span class="clock-divider" aria-hidden="true"></span><span class="flap-tile flap-clock flap-day" data-clock="day"><span class="flap-readout">---</span></span><span class="flap-tile flap-clock flap-mon" data-clock="mon"><span class="flap-readout">---</span></span><span class="flap-tile flap-clock" data-clock="dd"><span class="flap-readout">--</span></span>
           </button>
-          <div id="clock-theme-menu" class="theme-menu" role="menu" aria-label="Twemco clock themes and time zones">
+          <div id="clock-theme-menu" class="theme-menu" role="menu" aria-label="Twemco clock themes">
             <span class="theme-menu-label">TWEMCO THEME</span>
             ${themeOptionsHtml}
-            <div class="theme-menu-divider" role="separator"></div>
-            <span class="theme-menu-label">TIME ZONE</span>
-            ${tzOptionsHtml}
           </div>
         </div>
       </div>
@@ -867,8 +749,7 @@ function flipTile(tileEl, nextVal, { animate = true, delayMs = 0, force = false 
 
 function updateClock({ animate = true, forceCascade = false } = {}) {
   if (!clockRefs) return;
-  const tz = getTzMeta(activeTz);
-  const parts = getClockParts(new Date(), tz);
+  const parts = getClockParts(new Date());
 
   CLOCK_TILE_KEYS.forEach((key, index) => {
     flipTile(clockRefs[key], parts[key], {
@@ -885,8 +766,7 @@ function updateClock({ animate = true, forceCascade = false } = {}) {
     clockRefs.sep.classList.toggle('is-dim', parts.sec % 2 === 1);
   }
   if (clockRefs.trigger) {
-    const tzLabel = tz.id === 'local' ? 'Local time' : `${tz.label} (${tz.code})`;
-    const label = `${tzLabel} ${parts.hh}:${parts.mm}, ${parts.day} ${parts.mon} ${parts.dd} — change Twemco theme or time zone`;
+    const label = `Local time ${parts.hh}:${parts.mm}, ${parts.day} ${parts.mon} ${parts.dd} — change Twemco theme`;
     if (clockRefs.trigger.getAttribute('aria-label') !== label) {
       clockRefs.trigger.setAttribute('aria-label', label);
     }
@@ -1095,16 +975,6 @@ site.addEventListener('click', event => {
     return;
   }
 
-  const tzChoice = event.target.closest('[data-tz-choice]');
-  if (tzChoice) {
-    applyTimezone(tzChoice.dataset.tzChoice, { persist: true, announce: true, cascade: true });
-    setThemeMenuOpen(false, { dismiss: true });
-    if (event.detail === 0) {
-      site.querySelector('[data-theme-toggle]')?.focus();
-    }
-    return;
-  }
-
   const copyBtn = event.target.closest('[data-copy-email]');
   if (copyBtn) {
     copyEmail(copyBtn);
@@ -1156,8 +1026,8 @@ site.addEventListener('keydown', event => {
   const themeControl = event.target.closest('[data-theme-control]');
   if (themeControl) {
     const toggle = themeControl.querySelector('[data-theme-toggle]');
-    const options = Array.from(themeControl.querySelectorAll('[data-theme-choice], [data-tz-choice]'));
-    const currentOption = event.target.closest('[data-theme-choice], [data-tz-choice]');
+    const options = Array.from(themeControl.querySelectorAll('[data-theme-choice]'));
+    const currentOption = event.target.closest('[data-theme-choice]');
 
     if (event.key === 'Escape') {
       const wasOpen = themeControl.classList.contains('is-open');
@@ -1260,10 +1130,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 activeTheme = getSavedTheme();
-activeTz = getSavedTimezone();
 renderShell();
 applyTheme(activeTheme);
-applyTimezone(activeTz);
 const themeControlEl = site.querySelector('[data-theme-control]');
 if (themeControlEl) {
   themeControlEl.addEventListener('pointerleave', () => {

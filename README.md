@@ -6,9 +6,9 @@ A static, dependency-free personal portfolio inspired by the **Twemco QT-30 Putt
 
 - `index.html` — Page shell, Open Graph / Twitter Card metadata, `modulepreload` hints, `#site` mount point, Triceratops track & speech bubble, `#toast-pill`, accessible `#detail-dialog`, and `#live-status` region.
 - `styles.css` — Twemco QT-30 CSS custom property themes (`putty`, `black`, `blue`), centered fullscreen hardware surface, top-bar navigation, 3D split-flap tile typography, tactile key buttons, and responsive inner-page grids.
-- `data.js` — Portfolio content (home metadata, `footerLocation`, availability, bio, experience, projects, skills, communities, certifications, `/Now` spec-sheet data, and optional inline writing entries).
+- `data.js` — Portfolio content (home metadata, `footerLocation`, availability, bio, experience, projects, skills, communities, certifications, `person.activities` for What I’ve Been Up To, and optional inline writing entries).
 - `posts.js` — Auto-synced Substack essays module (`substackPosts`) maintained by `scripts/sync-substack.mjs`.
-- `app.js` — Vanilla ES module rendering the header plate (`HOME`, `WORK`, `PROJECTS`, `ABOUT`, `BLOG` tabs + live 3D split-flap clock with timezone toggle and Twemco theme switcher), centered Home view, inner pages synced with URL search params, role/project detail modals, click-to-copy email toast, and boopable Triceratops Easter egg.
+- `app.js` — Vanilla ES module rendering the header plate (`HOME`, `WORK`, `PROJECTS`, `ABOUT`, `BLOG` tabs + live 3D split-flap clock with Twemco theme switcher), centered Home view, inner pages synced with URL search params, role/project detail modals, click-to-copy email toast, and boopable Triceratops Easter egg.
 - `scripts/sync-substack.mjs` — Zero-dependency Node 20+ RSS sync script that pulls `https://haydenazan.substack.com/feed` into `posts.js` (fail-soft on fetch/parse issues unless `--strict` is passed).
 - `.github/workflows/sync-substack.yml` — Scheduled daily GitHub Action (plus manual `workflow_dispatch`) that commits updated `posts.js` when new essays appear.
 - `server.js` — Minimal Node.js static file server for local development.
@@ -29,12 +29,12 @@ Open **http://localhost:4173**. Direct page links are supported via `?tab=home`,
 - **HOME** — Centered focal plate with Hayden Azan’s credentials (`Current PM @ Datadog · Ex-PM at BitGo & Microsoft`), availability indicator, tactile buttons for `LinkedIn`, `GitHub`, and `Résumé`, and click-to-copy email address with a toast pill.
 - **WORK** — Clean list of experience entries (`Datadog`, `BitGo`, `Microsoft`, `Jobby Inc.`) with date metadata; clicking any row opens a concise detail dialog with summary copy and tools.
 - **PROJECTS** — Single-click project rows (`muser`, `TradeProof`, `traint`, `BloomBuddy`) opening detail dialogs with project-specific links (`LIVE ↗`, `GITHUB ↗`, `DEVPOST ↗`), paired with a 3-column skills grid.
-- **ABOUT** — Responsive split layout featuring profile & Waterloo education, a `/Now` spec-sheet, communities, certifications, and an optional `MORE` section (hidden automatically when empty).
+- **ABOUT** — Responsive split layout featuring profile & Waterloo education, What I’ve Been Up To activities, communities, certifications, and an optional `MORE` section (hidden automatically when empty).
 - **BLOG** — Substack writing list hydrated from `posts.js` (merged/fallback with any manual `data.writing` entries) with a canonical `SUBSTACK ↗` header link (`https://substack.com/@haydenazan`). Also supports optional inline posts via `body` in `data.js`.
 
 ## Twemco Flip Clock & Themes
 
-The top-right recessed bezel renders a live **3D split-flap clock** with a **timezone toggle** so visitors can switch between Local Time, Hong Kong (`HKG`), and San Fran (`PT`). Hover over or click the clock to switch between 3 Twemco QT-30 colorways (`QT-30 PUTTY`, `QT-30 BLACK`, and `QT-30 BLUE`); the selected theme is saved in `localStorage` (`twemco-theme`) and applied before first paint.
+The top-right recessed bezel renders a live **3D split-flap clock** that automatically uses the device time zone. Hover over or click the clock to switch between 3 Twemco QT-30 colorways (`QT-30 PUTTY`, `QT-30 BLACK`, and `QT-30 BLUE`); the selected theme is saved in `localStorage` (`twemco-theme`) and applied before first paint.
 
 ## Easter Egg
 
