@@ -13,7 +13,7 @@ export const substackPosts = [
     title: 'Why does writing make me feel so naked',
     date: 'DEC 10, 2026',
     readTime: '3 MIN READ',
-    summary: 'Ever since I was a kid, showing my parents, my teacher or a friend my writing felt like the equivalent of stripping naked in front of them.',
+    summary: 'and thoughts',
     url: 'https://haydenazan.substack.com/p/why-does-writing-make-me-feel-so',
   },
 ];
