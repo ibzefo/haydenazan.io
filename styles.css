@@ -607,6 +607,11 @@ a {
   margin: 0;
 }
 
+.info-pop-text + .info-pop-text {
+  margin-top: 6px;
+  font-weight: 500;
+}
+
 @media (max-width: 519px) {
   .header-left {
     display: none;

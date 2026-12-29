@@ -644,6 +644,7 @@ function renderShell() {
             </div>
             <p class="info-pop-kicker">TWEMCO QT-30 · HONG KONG</p>
             <p class="info-pop-text">This UI was inspired by my Twemco QT-30 flip clock from Hong Kong.</p>
+            <p class="info-pop-text">try clicking on the clock!</p>
           </div>
         </div>
         <div class="clock-theme-control" data-theme-control>
