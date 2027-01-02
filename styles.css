@@ -1583,7 +1583,16 @@ a {
 
 .post-back {
   margin-bottom: 18px;
+  display: flex;
+  justify-content: space-between;
 }
+
+.prose-block, .post-title { overflow-wrap: anywhere; }
+.prose-block a { color: inherit; text-underline-offset: 3px; }
+.prose-block img { max-width: 100%; height: auto; border-radius: 6px; }
+.prose-block blockquote { border-left: 3px solid var(--border-panel); margin-inline: 0; padding-left: 18px; }
+.prose-block pre { overflow: auto; background: var(--bg-surface); padding: 16px; }
+.post-reader .prose-block { font-size: 17px; line-height: 1.75; }
 
 .post-header {
   padding-bottom: 16px;

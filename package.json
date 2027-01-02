@@ -7,6 +7,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "sync:blog": "node scripts/sync-substack.mjs",
-    "check": "node --check app.js && node --check data.js && node --check posts.js && node --check server.js && node --check scripts/sync-substack.mjs"
+    "publish:blog": "node scripts/publish-blog.mjs",
+    "check": "node --check app.js && node --check data.js && node --check posts.js && node --check server.js && node --check scripts/sync-substack.mjs && node --test scripts/*.test.mjs"
   }
 }

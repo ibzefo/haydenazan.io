@@ -1,4 +1,5 @@
 .preview-tools/
+/.local-editor/
 node_modules/
 artifacts/
 *.log

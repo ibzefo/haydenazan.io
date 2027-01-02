@@ -1,4 +1,8 @@
 import { data } from './data.js';
+import { renderMarkdown } from './article.js';
+import { mergeWriting } from './writing.js';
+
+const localWriter = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 const TABS = [
   { id: 'home', label: 'HOME', title: 'Hayden Azan' },
@@ -39,20 +43,12 @@ let clockRefs = null;
 let clockTickTimer = null;
 let toastTimer = null;
 let copyCueTimer = null;
-let activeTheme = 'putty';
+// The page sets the default and restores any saved choice before first paint.
+let activeTheme = document.documentElement.dataset.theme;
 let dinoController = null;
 
 function getThemeMeta(themeId) {
-  return THEMES.find(theme => theme.id === themeId) || THEMES[0];
-}
-
-function getSavedTheme() {
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    return THEMES.some(theme => theme.id === saved) ? saved : 'putty';
-  } catch {
-    return 'putty';
-  }
+  return THEMES.find(theme => theme.id === themeId) || THEMES.find(theme => theme.id === 'blue');
 }
 
 function getClockParts(now) {
@@ -243,7 +239,7 @@ function getTabMeta(tabId) {
 
 function findPost(slug) {
   if (!slug) return null;
-  return data.writing.find(post => post.slug === slug && !post.url && Array.isArray(post.body) && post.body.length) || null;
+  return data.writing.find(post => post.slug === slug && !post.url && (post.markdown || (Array.isArray(post.body) && post.body.length))) || null;
 }
 
 function getDistinctSentences(primary, secondary) {
@@ -522,12 +518,14 @@ function renderAboutTab() {
 }
 
 function renderPostReader(post) {
-  const paragraphs = (post.body || []).map(p => `<p>${escapeHtml(p)}</p>`).join('');
+  const paragraphs = post.markdown ? renderMarkdown(post.markdown)
+    : post.body.map(p => `<p>${escapeHtml(p)}</p>`).join('');
   const metaText = [post.badge, post.date, post.readTime].filter(Boolean).join(' · ');
   return `
     <article class="post-reader">
       <div class="post-back">
         <button type="button" class="section-action" data-back-to-writing>← BACK TO WRITING</button>
+        ${localWriter && post.markdown ? `<a class="section-action" href="write.html?edit=${encodeURIComponent(post.slug)}">EDIT POST</a>` : ''}
       </div>
       <header class="post-header">
         <h2 class="post-title">${escapeHtml(post.title)}</h2>
@@ -536,6 +534,7 @@ function renderPostReader(post) {
       <div class="prose-block">
         ${post.summary ? `<p>${escapeHtml(post.summary)}</p>` : ''}
         ${paragraphs}
+        ${post.substackUrl ? `<p><a href="${escapeHtml(safeHref(post.substackUrl))}">Read on Substack ↗</a></p>` : ''}
       </div>
     </article>
   `;
@@ -544,9 +543,9 @@ function renderPostReader(post) {
 function renderBlogTab() {
   const { person, writing } = data;
   const activePost = findPost(activePostSlug);
-  const substackAction = person.substack
+  const substackAction = (localWriter ? '<a class="section-action" href="write.html">+ WRITE</a> ' : '') + (person.substack
     ? `<a class="section-action" href="${escapeHtml(safeHref(person.substack))}" target="_blank" rel="noopener noreferrer">SUBSTACK <span aria-hidden="true">↗</span></a>`
-    : '';
+    : '');
 
   const content = activePost
     ? renderPostReader(activePost)
@@ -1138,7 +1137,6 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-activeTheme = getSavedTheme();
 renderShell();
 applyTheme(activeTheme);
 const themeControlEl = site.querySelector('[data-theme-control]');
@@ -1383,3 +1381,11 @@ updateClock({ animate: false });
 scheduleClockTick();
 renderFromLocation();
 dinoController = initDino();
+try {
+  const response = await fetch('./articles.json');
+  if (!response.ok) throw new Error('Unable to load site articles');
+  data.writing = mergeWriting(await response.json(), data.writing);
+  if (activeTab === 'blog' || new URLSearchParams(location.search).has('post')) renderFromLocation();
+} catch (error) {
+  console.warn(error);
+}

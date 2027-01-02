@@ -24,6 +24,23 @@ npm run dev
 
 Open **http://localhost:4173**. Direct page links are supported via `?tab=home`, `?tab=work`, `?tab=projects`, `?tab=about`, and `?tab=blog` (and `?tab=blog&post=<slug>` for inline posts).
 
+## Writing and publishing
+
+Press Enter to move from title to subtitle to body. In the body, Ctrl or ⌘ with B, I or K formats bold, italic or a link. Enter continues a list, and Enter on an empty item ends it. Use the corners icon on the bottom toolbar to enter focus mode and Esc to leave. The **…** menu holds post settings, draft transfers and Substack cross-posting.
+
+1. Run `npm run dev` and open [the writing desk](http://localhost:4173/write.html) or choose **Blog → + Write** locally. Use the same browser and address to recover drafts. The menu switches between drafts and saved articles. **Download draft** makes a portable JSON backup.
+2. Write a title, optional subtitle and body. Use the formatting toolbar or Markdown. Preview the body before saving. Headings, bold, italics, quotes, lists, code, HTTP(S) links and HTTPS images are supported. Raw HTML is displayed as text.
+3. **Post settings** lets you customize the slug before the first save. The display date controls sorting only. **Save to site** writes to `articles.json` in the checkout. Review the local page with **View saved post**. Edits keep the same URL.
+4. After the initial editor deployment, run `npm run publish:blog` on main. Review the titles and confirm to commit and push all changes to `articles.json` only. Browser drafts stay private to that browser profile. If the daily sync has advanced main, review `git status` and run `git pull --ff-only` before retrying. If a push fails after committing, review the local commit and sync through Git.
+
+For the first deployment, include the reader changes and empty `articles.json` in the normal site deployment. The editor files live in the Git-ignored `.local-editor/` directory. Keep a private backup of this directory since a fresh clone will not include it. Only the loopback server maps these files to `/write.html` and its supporting assets. Keep draft exports outside the repository. Saving to the site puts the full article in `articles.json`, which becomes public when pushed.
+
+### Cross-posting separately
+
+Open a saved article in the writing desk and choose **Cross-post to Substack**. Check that the original link is live, open the dashboard and create an article. Copy and paste the title, optional subtitle and formatted body separately. The body includes a link back to the website. Check images, formatting, audience and email settings in Substack before publishing. No Substack credentials are stored by the website.
+
+Paste the published article link into **Post settings**, save and republish the site to associate the two versions. The reader favors the site original over synced entries with the linked path. Without an explicit link, it matches by slug or title. The RSS job only writes `posts.js`.
+
 ## Pages
 
 - **HOME** — Centered focal plate with Hayden Azan’s credentials (`Current PM @ Datadog · Ex-PM at BitGo & Microsoft`), availability indicator, tactile buttons for `LinkedIn`, `GitHub`, and `Résumé`, and click-to-copy email address with a toast pill.
@@ -33,6 +50,8 @@ Open **http://localhost:4173**. Direct page links are supported via `?tab=home`,
 - **BLOG** — Substack writing list hydrated from `posts.js` (merged/fallback with any manual `data.writing` entries) with a canonical `SUBSTACK ↗` header link (`https://substack.com/@haydenazan`). Also supports optional inline posts via `body` in `data.js`.
 
 ## Twemco Flip Clock & Themes
+
+The main site defaults to QT-30 Blue unless the visitor has saved another color.
 
 The top-right recessed bezel renders a live **3D split-flap clock** that automatically uses the device time zone. Hover over or click the clock to switch between 3 Twemco QT-30 colorways (`QT-30 PUTTY`, `QT-30 BLACK`, and `QT-30 BLUE`); the selected theme is saved in `localStorage` (`twemco-theme`) and applied before first paint.
 
@@ -56,7 +75,7 @@ Fetches `https://haydenazan.substack.com/feed` and updates `posts.js` only if ne
 npm run check
 ```
 
-Runs `node --check` on `app.js`, `data.js`, `posts.js`, `server.js`, and `scripts/sync-substack.mjs`.
+Checks syntax and runs tests for Markdown, local saves and cross-post matching.
 
 ## Updating Content in `data.js`
 
