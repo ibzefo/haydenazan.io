@@ -1593,6 +1593,33 @@ a {
 .prose-block blockquote { border-left: 3px solid var(--border-panel); margin-inline: 0; padding-left: 18px; }
 .prose-block pre { overflow: auto; background: var(--bg-surface); padding: 16px; }
 .post-reader .prose-block { font-size: 17px; line-height: 1.75; }
+.page-blog .section-head, .post-links { flex-wrap: wrap; }
+.page-blog .row-main { overflow-wrap: anywhere; }
+.page-blog .section-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 28px;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .page-blog .section-action { min-height: 44px; }
+  .page-blog .section-head, .post-links { row-gap: 0; }
+}
+.page-blog .subscribe { color: var(--ink-primary); }
+.post-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 18px 0;
+  border-top: 1px solid var(--border-hairline);
+}
+.post-reader p:has(> img:only-child) + p:has(> em:only-child) {
+  margin-top: 4px;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
 
 .post-header {
   padding-bottom: 16px;

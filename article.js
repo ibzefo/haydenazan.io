@@ -1,3 +1,12 @@
+export function readingStats(markdown) {
+  const text = markdown
+    .replace(/!\[[^\]\n]*\]\([^\s]+\)/g, ' ')
+    .replace(/\[([^\]\n]+)\]\([^\s]+\)/g, '$1');
+  const words = text.split(/\s+/).filter(token => /[\p{L}\p{N}]/u.test(token)).length;
+  const minutes = Math.max(1, Math.ceil(words / 220));
+  return { words, minutes, readTime: minutes + ' MIN READ' };
+}
+
 export function slugify(title) {
   return title.normalize('NFKD').toLowerCase()
     .replace(/[\u0300-\u036f'’]/g, '')

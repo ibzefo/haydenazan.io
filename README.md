@@ -47,7 +47,7 @@ Paste the published article link into **Post settings**, save and republish the 
 - **WORK** — Clean list of experience entries (`Datadog`, `BitGo`, `Microsoft`, `Jobby Inc.`) with date metadata; clicking any row opens a concise detail dialog with summary copy and tools.
 - **PROJECTS** — Single-click project rows (`muser`, `TradeProof`, `traint`, `BloomBuddy`) opening detail dialogs with project-specific links (`LIVE ↗`, `GITHUB ↗`, `DEVPOST ↗`), paired with a 3-column skills grid.
 - **ABOUT** — Responsive split layout featuring profile & Waterloo education, What I’ve Been Up To activities, communities, certifications, and an optional `MORE` section (hidden automatically when empty).
-- **BLOG** — Substack writing list hydrated from `posts.js` (merged/fallback with any manual `data.writing` entries) with a canonical `SUBSTACK ↗` header link (`https://substack.com/@haydenazan`). Also supports optional inline posts via `body` in `data.js`.
+- **BLOG** — The list combines site articles with Substack entries. Readers can open essays at shareable `?tab=blog&post=<slug>` links and subscribe through [Substack](https://haydenazan.substack.com/subscribe) from either the list or an article. Synced essays link back to their originals. Entries without a body open directly on Substack.
 
 ## Twemco Flip Clock & Themes
 
@@ -65,7 +65,7 @@ A tiny pixel **Triceratops** patrols the bottom rail. Click or tap to **boop** i
 npm run sync:blog
 ```
 
-Fetches `https://haydenazan.substack.com/feed` and updates `posts.js` only if new or modified entries are found. If the feed is unreachable or blocked, the script logs a warning and leaves `posts.js` untouched (pass `--strict` to exit non-zero on failure).
+Fetches `https://haydenazan.substack.com/feed` and updates `posts.js` only if new or modified entries are found. The sync converts public RSS bodies to Markdown, retaining paragraphs, Substack CDN images and basic formatting while dropping embedded forms. The site can only display what the public feed includes. If the feed is unreachable or blocked, the script logs a warning and leaves `posts.js` untouched (pass `--strict` to exit non-zero on failure).
 
 `.github/workflows/sync-substack.yml` runs this daily at `09:17 UTC` (note: GitHub pauses scheduled crons after 60 days of repository inactivity; re-enable in the Actions tab or trigger manually via `workflow_dispatch`).
 

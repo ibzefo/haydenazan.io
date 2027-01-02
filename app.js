@@ -237,9 +237,14 @@ function getTabMeta(tabId) {
   return TABS.find(tab => tab.id === tabId) || TABS[0];
 }
 
+function readable(post) {
+  return post.markdown || (Array.isArray(post.body) && post.body.length);
+}
+
 function findPost(slug) {
   if (!slug) return null;
-  return data.writing.find(post => post.slug === slug && !post.url && (post.markdown || (Array.isArray(post.body) && post.body.length))) || null;
+  return data.writing.find(post => post.slug === slug && readable(post))
+    || data.writing.find(post => post.substackSlug === slug && readable(post)) || null;
 }
 
 function getDistinctSentences(primary, secondary) {
@@ -517,7 +522,12 @@ function renderAboutTab() {
   `;
 }
 
+function subscribeLink() {
+  return `<a class="section-action subscribe" href="${escapeHtml(data.person.subscribe)}" target="_blank" rel="noopener noreferrer">Subscribe on Substack <span aria-hidden="true">↗</span></a>`;
+}
+
 function renderPostReader(post) {
+  const original = post.substackUrl || post.url;
   const paragraphs = post.markdown ? renderMarkdown(post.markdown)
     : post.body.map(p => `<p>${escapeHtml(p)}</p>`).join('');
   const metaText = [post.badge, post.date, post.readTime].filter(Boolean).join(' · ');
@@ -525,17 +535,20 @@ function renderPostReader(post) {
     <article class="post-reader">
       <div class="post-back">
         <button type="button" class="section-action" data-back-to-writing>← BACK TO WRITING</button>
-        ${localWriter && post.markdown ? `<a class="section-action" href="write.html?edit=${encodeURIComponent(post.slug)}">EDIT POST</a>` : ''}
+        ${localWriter && post.markdown && !post.url ? `<a class="section-action" href="write.html?edit=${encodeURIComponent(post.slug)}">EDIT POST</a>` : ''}
       </div>
       <header class="post-header">
         <h2 class="post-title">${escapeHtml(post.title)}</h2>
         ${metaText ? `<p class="post-meta">${escapeHtml(metaText)}</p>` : ''}
       </header>
       <div class="prose-block">
-        ${post.summary ? `<p>${escapeHtml(post.summary)}</p>` : ''}
+        ${post.summary && !post.url ? `<p>${escapeHtml(post.summary)}</p>` : ''}
         ${paragraphs}
-        ${post.substackUrl ? `<p><a href="${escapeHtml(safeHref(post.substackUrl))}">Read on Substack ↗</a></p>` : ''}
       </div>
+      <footer class="post-links">
+        ${subscribeLink()}
+        ${original ? `<a class="section-action" href="${escapeHtml(safeHref(original))}" target="_blank" rel="noopener noreferrer">${post.url ? 'View original' : 'Read on Substack'} ↗</a>` : ''}
+      </footer>
     </article>
   `;
 }
@@ -543,9 +556,7 @@ function renderPostReader(post) {
 function renderBlogTab() {
   const { person, writing } = data;
   const activePost = findPost(activePostSlug);
-  const substackAction = (localWriter ? '<a class="section-action" href="write.html">+ WRITE</a> ' : '') + (person.substack
-    ? `<a class="section-action" href="${escapeHtml(safeHref(person.substack))}" target="_blank" rel="noopener noreferrer">SUBSTACK <span aria-hidden="true">↗</span></a>`
-    : '');
+  const substackAction = (localWriter ? '<a class="section-action" href="write.html">+ WRITE</a>' : '') + subscribeLink();
 
   const content = activePost
     ? renderPostReader(activePost)
@@ -566,20 +577,12 @@ function renderBlogTab() {
           actionHtml: substackAction,
           rowsHtml: writing.map(post => {
             const metaParts = [post.date, post.readTime].filter(Boolean);
-            const meta = metaParts.length ? `${metaParts.join(' · ')} ↗` : 'READ ↗';
-            if (post.url) {
-              return renderRow({
-                href: post.url,
-                external: true,
-                title: post.title,
-                badge: post.badge || '',
-                description: post.summary || '',
-                meta,
-              });
-            }
+            const native = Boolean(readable(post));
+            const meta = (metaParts.join(' · ') || 'READ') + (native ? ' →' : ' ↗');
             return renderRow({
-              interactive: 'button',
-              attrs: `data-post="${escapeHtml(post.slug)}"`,
+              href: native ? `?tab=blog&post=${encodeURIComponent(post.slug)}` : post.url,
+              external: !native,
+              attrs: native ? `data-post="${escapeHtml(post.slug)}"` : '',
               title: post.title,
               badge: post.badge || '',
               description: post.summary || '',
@@ -997,7 +1000,10 @@ site.addEventListener('click', event => {
 
   const postBtn = event.target.closest('[data-post]');
   if (postBtn) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
     setActiveTab('blog', { postSlug: postBtn.dataset.post, updateHistory: true, focusPanel: true });
+    window.scrollTo(0, 0);
     return;
   }
 
@@ -1384,8 +1390,11 @@ dinoController = initDino();
 try {
   const response = await fetch('./articles.json');
   if (!response.ok) throw new Error('Unable to load site articles');
-  data.writing = mergeWriting(await response.json(), data.writing);
-  if (activeTab === 'blog' || new URLSearchParams(location.search).has('post')) renderFromLocation();
+  const articles = await response.json();
+  if (articles.length) {
+    data.writing = mergeWriting(articles, data.writing);
+    if (activeTab === 'blog' || new URLSearchParams(location.search).has('post')) renderFromLocation();
+  }
 } catch (error) {
   console.warn(error);
 }

@@ -1,12 +1,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readingStats } from '../article.js';
 
 const FEED_URL = 'https://haydenazan.substack.com/feed';
 const ALLOWED_PREFIX = 'https://haydenazan.substack.com/';
 const OUTPUT_PATH = resolve(fileURLToPath(new URL('..', import.meta.url)), 'posts.js');
 const MAX_SUMMARY_LENGTH = 180;
-const WORDS_PER_MINUTE = 200;
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 const STRICT = process.argv.includes('--strict');
@@ -82,12 +82,6 @@ function formatDate(dateString) {
   return { label: `${month} ${day}, ${year}`, timestamp };
 }
 
-function computeReadTime(text) {
-  const words = String(text ?? '').trim().split(/\s+/).filter(Boolean).length;
-  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE));
-  return `${minutes} MIN READ`;
-}
-
 function normalizeUrl(rawLink) {
   const cleaned = decodeEntities(String(rawLink ?? '').trim());
   if (!cleaned.startsWith(ALLOWED_PREFIX)) return null;
@@ -110,7 +104,32 @@ function normalizeUrl(rawLink) {
   return { url: finalUrl, slug };
 }
 
-function parseRss(xml) {
+// Keep editorial content as Markdown. Never serve raw RSS markup or embedded forms.
+function feedMarkdown(html) {
+  const clean = html
+    .replace(/<(script|style|form|button|iframe|svg)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<p\b[^>]*class=["'][^"']*cta-caption[^"']*["'][^>]*>[\s\S]*?<\/p>/gi, '')
+    .replace(/<figure\b[^>]*>([\s\S]*?)<\/figure>/gi, (_, figure) => {
+      const image = figure.match(/<img\b[^>]*>/i)?.[0] || '';
+      const src = image.match(/\ssrc=["'](https:\/\/substackcdn\.com\/[^"'\s]+)["']/i)?.[1];
+      const caption = stripHtml(extractTag(figure, 'figcaption'));
+      const alt = image.match(/\salt=["']([^"']*)["']/i)?.[1] || '';
+      const label = (alt || caption).replace(/[\[\]]/g, '');
+      return (src ? '\n\n![' + label + '](' + src + ')\n\n' : '') + (caption ? '*' + caption + '*\n\n' : '');
+    })
+    .replace(/<a\b[^>]*\shref=["'](https?:\/\/[^"'\s]+)["'][^>]*>([\s\S]*?)<\/a>/gi, '[$2]($1)')
+    .replace(/<\/?(?:strong|b)\b[^>]*>/gi, '**')
+    .replace(/<\/?(?:em|i|sub)\b[^>]*>/gi, '*')
+    .replace(/<h[1-6]\b[^>]*>/gi, '\n\n## ')
+    .replace(/<blockquote\b[^>]*>/gi, '\n\n> ')
+    .replace(/<li\b[^>]*>/gi, '\n- ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|div|h[1-6]|blockquote|ul|ol)>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '');
+  return decodeEntities(clean).replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export function parseRss(xml) {
   const items = [];
   const seenSlugs = new Set();
   const itemMatches = xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi);
@@ -125,9 +144,10 @@ function parseRss(xml) {
 
     const { label: date, timestamp } = formatDate(extractTag(block, 'pubDate'));
     const descriptionText = stripHtml(extractTag(block, 'description'));
-    const contentText = stripHtml(extractTag(block, 'content:encoded'));
-    const summarySource = descriptionText || contentText;
-    const readTimeSource = contentText || descriptionText;
+    const content = extractTag(block, 'content:encoded');
+    const contentText = stripHtml(content);
+    const markdown = feedMarkdown(content);
+    const summarySource = descriptionText.length >= 20 ? descriptionText : stripHtml(extractTag(content, 'p')) || descriptionText || contentText;
 
     seenSlugs.add(linkInfo.slug);
     items.push({
@@ -136,9 +156,10 @@ function parseRss(xml) {
         slug: linkInfo.slug,
         title,
         date,
-        readTime: computeReadTime(readTimeSource),
+        readTime: readingStats(markdown || descriptionText).readTime,
         summary: truncateSummary(summarySource),
         url: linkInfo.url,
+        ...(markdown && markdown !== descriptionText ? { markdown } : {}),
       },
     });
   }
@@ -165,6 +186,7 @@ function formatPostsModule(posts) {
     `    readTime: ${jsString(post.readTime)},`,
     `    summary: ${jsString(post.summary)},`,
     `    url: ${jsString(post.url)},`,
+    ...(post.markdown ? [`    markdown: ${JSON.stringify(post.markdown)},`] : []),
     '  },',
   ].join('\n'));
 
@@ -225,4 +247,4 @@ async function main() {
   console.log(`[sync-substack] Updated posts.js with ${posts.length} posts.`);
 }
 
-await main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

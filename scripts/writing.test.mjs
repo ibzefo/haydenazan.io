@@ -12,6 +12,8 @@ test('site originals take precedence over synced cross-posts', () => {
     assert.equal(posts[0], other);
     assert.equal(posts[1].markdown, 'Essay');
     assert.equal(posts[1].date, 'JAN 1, 2027');
+    assert.equal(posts[1].substackSlug, synced.slug);
+    assert.equal(posts[1].substackUrl, override.substackUrl || synced.url);
   }
   assert.equal(mergeWriting([article], [synced]).length, 2);
 });

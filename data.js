@@ -25,6 +25,7 @@ export const data = {
     linkedin: 'https://www.linkedin.com/in/haydenaa/',
     github: 'https://github.com/ibzefo',
     substack,
+    subscribe: 'https://haydenazan.substack.com/subscribe',
     resume: 'assets/hayden-azan-resume.pdf',
     intro: 'I’m Hayden, a Management Engineering student at Waterloo. Current PM at Datadog, previously PM at BitGo and Microsoft.',
     plainIntro: 'Management Engineering student at Waterloo. Current PM at Datadog, previously PM at BitGo and Microsoft.',

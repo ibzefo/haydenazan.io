@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderMarkdown, slugify } from '../article.js';
+import { readingStats, renderMarkdown, slugify } from '../article.js';
+
+test('reading time rounds up every 220 words and excludes formatting and image URLs', () => {
+  const text = '## Heading\n\n![A long caption](https://example.org/img.jpg)\n\n[Two words](https://example.org) ' + 'word '.repeat(217);
+  assert.deepEqual(readingStats(text), { words: 220, minutes: 1, readTime: '1 MIN READ' });
+  assert.equal(readingStats(text + 'more').readTime, '2 MIN READ');
+});
 
 test('article slugs are bounded and URL safe', () => {
   assert.equal(slugify('  What’s new at Café #2? '), 'whats-new-at-cafe-2');
